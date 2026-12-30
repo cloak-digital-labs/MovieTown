@@ -1,5 +1,5 @@
 import { prisma } from './db.js';
-import { hashPassword } from './security.js';
+import { hashPassword, verifyPassword } from './security.js';
 import { getEnv } from './config.js';
 
 const env = getEnv();
@@ -18,6 +18,14 @@ if (viewerEmail && !viewerPassword) {
 async function ensureUser({ email, name, password, role }) {
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
+    if (role === 'SUPER_ADMIN' && existing.role !== 'SUPER_ADMIN') {
+      if (!await verifyPassword(password, existing.passwordHash)) {
+        throw new Error('The configured administrator password does not match the existing account; its role was left unchanged.');
+      }
+      const promoted = await prisma.user.update({ where: { id: existing.id }, data: { role } });
+      console.log(`✓ Promoted verified account to ${role}: ${email}`);
+      return promoted;
+    }
     console.log(`• ${email} already exists (${existing.role})`);
     return existing;
   }

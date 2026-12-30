@@ -121,7 +121,7 @@ export async function csrfProtection(c, next) {
 
 const attempts = new Map();
 export function loginRateLimit(c, next) {
-  const key = `${c.req.header('x-forwarded-for')?.split(',')[0] || 'local'}:${c.req.path}`;
+  const key = `${clientIp(c)}:${c.req.path}`;
   const now = Date.now();
   const windowMs = 15 * 60 * 1000;
   const max = Number(env().RATE_LIMIT_MAX || 20);
@@ -139,7 +139,9 @@ export function loginRateLimit(c, next) {
 }
 
 export function clientIp(c) {
-  return c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+  return c.req.header('cf-connecting-ip')?.trim()
+    || c.req.header('x-forwarded-for')?.split(',')[0]?.trim()
+    || 'local';
 }
 
 export function safeUser(user) {

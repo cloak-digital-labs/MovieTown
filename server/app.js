@@ -29,7 +29,10 @@ app.use('/api/*', async (c, next) => {
 app.use('/api/*', optionalAuth);
 app.use('/api/*', csrfProtection);
 
-app.get('/api/health', (c) => c.json({ status: 'ok', catalog: tmdbConfigured() ? 'tmdb' : 'demo', database: 'postgresql' }));
+app.get('/api/health', async (c) => {
+  await prisma.$queryRaw`SELECT 1`;
+  return c.json({ status: 'ok', catalog: tmdbConfigured() ? 'tmdb' : 'demo', database: 'ok' });
+});
 app.get('/api/auth/csrf', (c) => c.json({ csrfToken: ensureCsrfCookie(c) }));
 
 app.post('/api/auth/register', async (c) => {
@@ -43,7 +46,6 @@ app.post('/api/auth/register', async (c) => {
   await createSession(c, user);
   return c.json({ user: safeUser(user) }, 201);
 });
-
 app.post('/api/auth/login', loginRateLimit, async (c) => {
   const input = parseBody(loginSchema, await c.req.json());
   const user = await prisma.user.findUnique({ where: { email: input.email } });
@@ -52,7 +54,6 @@ app.post('/api/auth/login', loginRateLimit, async (c) => {
   await createSession(c, user);
   return c.json({ user: safeUser(user) });
 });
-
 app.post('/api/auth/logout', async (c) => {
   await destroySession(c);
   return c.json({ ok: true });
@@ -295,7 +296,7 @@ app.get('/sitemap.xml', async (c) => {
 app.all('/api/*', (c) => c.json({ error: 'API route not found.' }, 404));
 app.onError((error, c) => {
   const status = error.status || 500;
-  if (status >= 500) console.error('MovieTown API error:', error);
+  if (status >= 500) console.error('MovieTown API error:', { name: error.name || 'Error', code: error.code || null });
   return c.json({ error: status >= 500 && env().NODE_ENV === 'production' ? 'Something went wrong. Please try again.' : error.message || 'Something went wrong.' }, status);
 });
 

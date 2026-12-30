@@ -62,6 +62,10 @@ test('MovieTown integration: auth, database, permissions and embed management', 
   });
 
   const initial = await csrfSession();
+  const health = await call('/api/health');
+  assert.equal(health.status, 200);
+  assert.equal(health.data.database, 'ok');
+
   const rejected = await call('/api/auth/login', { method: 'POST', body: { email, password: 'invalid-login-attempt' } });
   assert.equal(rejected.status, 403, 'mutating requests require CSRF');
 

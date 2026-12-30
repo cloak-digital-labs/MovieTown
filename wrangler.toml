@@ -5,11 +5,11 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 NODE_ENV = "production"
-APP_URL = "https://movietown.example"
+APP_URL = "https://movietown.pages.dev"
 
 [observability.logs]
 enabled = true
 invocation_logs = true
 
-# Set DATABASE_URL or ACCELERATE_URL, TMDB credentials, SESSION_SECRET and
-# other secrets with `wrangler secret put` — never commit them here.
+# Set DATABASE_URL (unless using a HYPERDRIVE binding), TMDB credentials and
+# email credentials with `wrangler secret put` — never commit them here.

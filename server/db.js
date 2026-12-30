@@ -37,9 +37,10 @@ export const prisma = new Proxy({}, {
 });
 
 export function createRequestPrisma(workerEnv = getEnv()) {
-  if (!workerEnv.DATABASE_URL) throw new Error('DATABASE_URL is required for the Workers database adapter.');
+  const databaseUrl = workerEnv.HYPERDRIVE?.connectionString || workerEnv.DATABASE_URL;
+  if (!databaseUrl) throw new Error('Configure a HYPERDRIVE binding or DATABASE_URL for the Workers database adapter.');
   const pool = new Pool({
-    connectionString: workerEnv.DATABASE_URL,
+    connectionString: databaseUrl,
     max: 1,
     connectionTimeoutMillis: 10000,
     idleTimeoutMillis: 10000,

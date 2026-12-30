@@ -149,7 +149,7 @@ export async function getHome() {
       catalogMode: 'tmdb',
     };
   } catch (error) {
-    console.error('TMDB home fallback:', error.message);
+    console.error('TMDB home fallback:', error.name || 'Error');
     return { ...fallbackHome(), notice: 'Live TMDB data is temporarily unavailable; showing the demo catalog.' };
   }
 }
@@ -194,7 +194,7 @@ export async function getBrowse({ type = 'movie', query = '', page = 1, genre, y
     data = await tmdbFetch(type === 'tv' ? '/discover/tv' : '/discover/movie', type === 'tv' ? tvParams : params);
     return { results: list(data, type), page: data.page, totalPages: Math.min(data.total_pages || 1, 500), totalResults: data.total_results || 0, catalogMode: 'tmdb' };
   } catch (error) {
-    console.error('TMDB browse fallback:', error.message);
+    console.error('TMDB browse fallback:', error.name || 'Error');
     const results = fallbackSearch({ query, type, genre, year, language, rating });
     return { results, page: 1, totalPages: 1, totalResults: results.length, catalogMode: 'demo', notice: 'Live TMDB data is temporarily unavailable.' };
   }
@@ -245,7 +245,7 @@ export async function getDetails(mediaType, id) {
     normalized.catalogMode = 'tmdb';
     return normalized;
   } catch (error) {
-    console.error('TMDB details fallback:', error.message);
+    console.error('TMDB details fallback:', error.name || 'Error');
     return fallbackDetails(mediaType, id);
   }
 }
@@ -276,7 +276,7 @@ export async function getSeason(mediaType, id, seasonNumber) {
       })),
     };
   } catch (error) {
-    console.error('TMDB season fallback:', error.message);
+    console.error('TMDB season fallback:', error.name || 'Error');
     const item = fallbackDetails('tv', id);
     return item?.seasons?.find((season) => season.seasonNumber === Number(seasonNumber)) || null;
   }

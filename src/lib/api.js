@@ -4,8 +4,15 @@ async function getCsrfToken() {
   if (csrfToken) return csrfToken;
   const response = await fetch('/api/auth/csrf', { credentials: 'include' });
   const data = await response.json().catch(() => ({}));
-  csrfToken = data.csrfToken || null;
+  if (!response.ok || !data.csrfToken) {
+    throw new Error(data.error || `Unable to prepare security token (${response.status})`);
+  }
+  csrfToken = data.csrfToken;
   return csrfToken;
+}
+
+async function responseData(response) {
+  return response.json().catch(() => ({}));
 }
 
 export async function api(path, options = {}) {
@@ -17,10 +24,17 @@ export async function api(path, options = {}) {
   }
   if (options.method && !['GET', 'HEAD'].includes(options.method.toUpperCase())) {
     const token = await getCsrfToken();
-    if (token) headers.set('x-csrf-token', token);
+    headers.set('x-csrf-token', token);
   }
-  const response = await fetch(path, { ...options, body, headers, credentials: 'include' });
-  const data = await response.json().catch(() => ({}));
+  const request = () => fetch(path, { ...options, body, headers, credentials: 'include' });
+  let response = await request();
+  let data = await responseData(response);
+  if (response.status === 403 && data.error === 'Your security token is missing or invalid. Refresh and try again.') {
+    csrfToken = null;
+    headers.set('x-csrf-token', await getCsrfToken());
+    response = await request();
+    data = await responseData(response);
+  }
   if (!response.ok) {
     const error = new Error(data.error || `Request failed (${response.status})`);
     error.status = response.status;

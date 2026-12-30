@@ -48,7 +48,7 @@ Copy `.env.example` to `.env`. Secrets must never be prefixed with `VITE_`; they
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string. Use a pooled/TLS URL or Hyperdrive in Workers. |
+| `DATABASE_URL` | PostgreSQL connection string. Use a pooled/TLS URL for direct Worker connections; a `HYPERDRIVE` binding is also supported. |
 | `TMDB_API_KEY` | TMDB v3 API key, server-side only. |
 | `TMDB_READ_ACCESS_TOKEN` | Alternative TMDB v4 read token; takes precedence for Authorization header use. |
 | `TMDB_LANGUAGE` | Metadata locale, default `en-US`. |
@@ -125,18 +125,19 @@ DATABASE_URL="postgresql://user:password@host:5432/database?sslmode=require" npx
 
 ### 2. Deploy the API Worker
 
-Update `wrangler.toml` with your Worker name, `APP_URL` and compatibility date, then authenticate and set secrets:
+Update `wrangler.toml` with your Worker name and compatibility date. Set `APP_URL` to the public Pages origin (the current production default is `https://movietown.pages.dev`; use your custom domain if applicable), then authenticate and set secrets:
 
 ```bash
 npx wrangler login
-npx wrangler secret put DATABASE_URL
+npx wrangler secret put DATABASE_URL  # omit when using the HYPERDRIVE binding
 npx wrangler secret put TMDB_API_KEY       # or TMDB_READ_ACCESS_TOKEN
 npx wrangler secret put RESEND_API_KEY     # optional, for production email
-npx wrangler secret put ADMIN_PASSWORD
 npx wrangler deploy
 ```
 
-The Worker uses `nodejs_compat` and creates a Prisma client per request for TCP safety. The database connection must allow Cloudflare's network and TLS. Do not commit `.dev.vars` or production credentials.
+The Worker uses `nodejs_compat` and creates a Prisma client per request for TCP safety. Configure either the `HYPERDRIVE` binding or `DATABASE_URL`; direct database connections must allow Cloudflare's network and TLS. Do not commit `.dev.vars` or production credentials.
+
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` are consumed by the one-time Node seed command, not by the Worker. A Worker secret with either name does not create or promote an administrator. If production needs its initial super admin, run the seed from a controlled environment with the intended database and credentials after reviewing its embed-source upserts and legacy sample cleanup. An existing account is promoted only when the configured password verifies against that account; the seed never changes its password.
 
 For local Worker development, create `.dev.vars` from `.env.example` and run:
 

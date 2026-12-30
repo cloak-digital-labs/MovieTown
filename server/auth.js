@@ -22,12 +22,7 @@ export async function getSessionUser(c) {
 }
 
 export async function optionalAuth(c, next) {
-  try {
-    c.set('user', await getSessionUser(c));
-  } catch (error) {
-    console.error('Session lookup failed:', error.message);
-    c.set('user', null);
-  }
+  c.set('user', await getSessionUser(c));
   await next();
 }
 

@@ -1,0 +1,11 @@
+name = "movietown-api"
+main = "worker.js"
+compatibility_date = "2025-07-18"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+NODE_ENV = "production"
+APP_URL = "https://movietown.example"
+
+# Set DATABASE_URL or ACCELERATE_URL, TMDB credentials, SESSION_SECRET and
+# other secrets with `wrangler secret put` — never commit them here.

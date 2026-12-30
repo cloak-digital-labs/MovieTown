@@ -7,5 +7,9 @@ compatibility_flags = ["nodejs_compat"]
 NODE_ENV = "production"
 APP_URL = "https://movietown.example"
 
+[observability.logs]
+enabled = true
+invocation_logs = true
+
 # Set DATABASE_URL or ACCELERATE_URL, TMDB credentials, SESSION_SECRET and
 # other secrets with `wrangler secret put` — never commit them here.

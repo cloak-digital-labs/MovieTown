@@ -92,6 +92,18 @@ export const BANNER_INLINE_SCRIPTS = Object.freeze({
 });
 
 const SCRIPT_REGISTRY_KEY = '__movieTownAdScripts';
+const ADS_ENABLED_KEY = '__movieTownAdsEnabled';
+
+export function setAdsRuntimeEnabled(enabled) {
+  if (typeof window === 'undefined') return;
+  window[ADS_ENABLED_KEY] = enabled === true;
+}
+
+export function areAdsRuntimeEnabled() {
+  if (typeof window === 'undefined') return false;
+  // Default to false until auth state is explicitly resolved.
+  return window[ADS_ENABLED_KEY] === true;
+}
 
 function getScriptRegistry() {
   if (typeof window === 'undefined') return new Map();
@@ -105,12 +117,27 @@ function findExistingScript(src) {
   return Array.from(document.scripts).find((script) => script.getAttribute('src') === src || script.src === src) || null;
 }
 
+export function hasInjectedAdScripts() {
+  if (typeof document === 'undefined') return false;
+  const registry = getScriptRegistry();
+  if (registry.size > 0) return true;
+  const knownSrcs = Object.values(AD_PLACEMENTS)
+    .map((p) => p && p.src)
+    .filter(Boolean);
+  return Array.from(document.scripts).some((script) => {
+    const src = script.getAttribute('src') || script.src || '';
+    return knownSrcs.some((known) => src === known);
+  });
+}
+
 /**
  * Append a third-party ad script at most once per page, even across React
  * StrictMode double-effects, route changes, or component remounts.
+ * Refuses to inject unless ads are explicitly enabled for the current user.
  */
 export function ensureAdScript(placement) {
   if (typeof document === 'undefined' || !placement?.src) return null;
+  if (!areAdsRuntimeEnabled()) return null;
   const registry = getScriptRegistry();
   if (registry.has(placement.id)) return registry.get(placement.id);
   const existing = findExistingScript(placement.src);

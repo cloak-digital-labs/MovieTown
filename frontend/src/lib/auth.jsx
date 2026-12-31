@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.js';
+import { hasInjectedAdScripts, setAdsRuntimeEnabled } from './ads.js';
 
 const AuthContext = createContext(null);
 
@@ -82,6 +83,34 @@ export function AuthProvider({ children }) {
     setUser(result.user);
     return result.user;
   }, []);
+
+  const adsEnabled = !loading && !(user && (user.role === 'admin' || user.adBypass));
+  // Keep runtime gate in sync before child effects run.
+  setAdsRuntimeEnabled(adsEnabled);
+  const prevAdsEnabledRef = useRef(adsEnabled);
+
+  useEffect(() => {
+    setAdsRuntimeEnabled(adsEnabled);
+    const wasEnabled = prevAdsEnabledRef.current;
+    prevAdsEnabledRef.current = adsEnabled;
+    // If ads were already injected and bypass/admin becomes active, reload once
+    // to purge third-party ad scripts/listeners (popunder/social redirects).
+    if (wasEnabled && !adsEnabled && hasInjectedAdScripts()) {
+      try {
+        const key = 'movietown_ads_purged';
+        if (sessionStorage.getItem(key) !== '1') {
+          sessionStorage.setItem(key, '1');
+          window.location.reload();
+          return;
+        }
+      } catch {
+        // If sessionStorage is unavailable, fall through without looping.
+      }
+    }
+    if (adsEnabled) {
+      try { sessionStorage.removeItem('movietown_ads_purged'); } catch {}
+    }
+  }, [adsEnabled]);
 
   const value = useMemo(() => ({
     user,

@@ -87,9 +87,9 @@ export default function Home() {
       <Row title="Disney+ Hotstar Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.hotstarMovies?.items} viewAllTo="/movies?provider=hotstar" />
       <Row title="ZEE5 Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.zee5Movies?.items} viewAllTo="/movies?provider=zee5" />
 
-      <div className="container-page py-5">
-        <div className="-mx-4 flex justify-center sm:mx-0">
-          <BannerAd placementId="banner-300x250" />
+      <div className="container-page">
+        <div className="flex justify-center">
+          <BannerAd placementId="banner-300x250" className="my-4 sm:my-6" />
         </div>
       </div>
     </div>

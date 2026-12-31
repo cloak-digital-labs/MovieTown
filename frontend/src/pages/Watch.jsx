@@ -13,7 +13,7 @@ import { Spinner } from '../components/Skeleton.jsx';
 // Playback UI and episode picker are only needed on watch pages; keep them out of the
 // initial route chunk and load them in parallel when this page opens.
 const Player = lazy(() => import('../features/player/Player.jsx'));
-const EpisodeSelector = lazy(() => import('../features/player/EpisodeSelector.jsx'));
+import EpisodeSelector from '../features/player/EpisodeSelector.jsx';
 
 function positiveInt(value, fallback) {
   const number = Number(value);
@@ -44,8 +44,11 @@ export default function Watch() {
   const seasons = item?.seasons || [];
   const seriesSeasons = seasons.filter((season) => season.episodeCount > 0);
   const firstSeason = seriesSeasons.find((season) => season.seasonNumber > 0) || seriesSeasons[0] || seasons[0];
-  const selectedSeason = isTv ? positiveInt(searchParams.get('season'), firstSeason?.seasonNumber || 1) : null;
-  const selectedEpisode = isTv ? positiveInt(searchParams.get('episode'), 1) : null;
+  // Always guarantee numeric season/episode; null means "use provider default"
+  const rawSeason = searchParams.get('season');
+  const rawEpisode = searchParams.get('episode');
+  const selectedSeason = isTv ? (rawSeason !== null ? positiveInt(rawSeason, firstSeason?.seasonNumber || 1) : null) : null;
+  const selectedEpisode = isTv ? (rawEpisode !== null ? positiveInt(rawEpisode, 1) : null) : null;
 
   const lastRecordedRef = useRef('');
   const handleStart = useCallback(() => {
@@ -147,7 +150,7 @@ export default function Watch() {
               title={item.title}
               season={isTv ? selectedSeason : null}
               episode={isTv ? selectedEpisode : null}
-              videoKey={item.trailerKey}
+              videoKey={item.trailerKey || null}
               backdropPath={item.backdropPath}
               providers={providersApi.data?.providers || []}
               providersLoading={providersApi.loading}
@@ -156,8 +159,8 @@ export default function Watch() {
             />
           </Suspense>
 
-          <div className="mt-5 flex justify-center -mx-4 sm:mx-0">
-            <BannerAd placementId="banner-300x250" />
+          <div className="flex justify-center -mx-4 sm:mx-0">
+            <BannerAd placementId="banner-300x250" className="mt-5" />
           </div>
 
           <div className="card mt-5 grid gap-5 p-4 sm:grid-cols-[110px_1fr] sm:p-5">

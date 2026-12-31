@@ -117,3 +117,5 @@ function EpisodeSelector({ tmdbId, seasons = [], selectedSeason, selectedEpisode
     </section>
   );
 }
+
+export default memo(EpisodeSelector);

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MIGRATION_PATH = path.join(__dirname, '..', 'migrations', '0001_init.sql');
+const MIGRATIONS_DIR = path.join(__dirname, '..', 'migrations');
 
 class D1Statement {
   constructor(db, sql, params = []) {
@@ -82,8 +82,13 @@ class D1Database {
 }
 
 export function applyMigrations(db) {
-  const sql = fs.readFileSync(MIGRATION_PATH, 'utf8');
-  db.exec(sql);
+  const files = fs.readdirSync(MIGRATIONS_DIR)
+    .filter((name) => name.endsWith('.sql'))
+    .sort();
+  for (const file of files) {
+    const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8');
+    db.exec(sql);
+  }
 }
 
 export function createTestDb(file = ':memory:') {

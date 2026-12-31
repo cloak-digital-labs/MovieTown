@@ -22,6 +22,8 @@ import {
   randomToken,
 } from './security.js';
 import {
+  adBypassSchema,
+  adminUserIdParamSchema,
   changePasswordSchema,
   discoverQuerySchema,
   historyItemSchema,
@@ -129,7 +131,7 @@ async function attachUser(c, next) {
   if (token) {
     const tokenHash = await sha256Base64Url(token);
     const row = await c.env.DB.prepare(
-      'SELECT s.id AS session_id, u.id, u.email, u.name, u.role, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?',
+      'SELECT s.id AS session_id, u.id, u.email, u.name, u.role, u.ad_bypass, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?',
     ).bind(tokenHash, Date.now()).first();
     if (row) {
       c.set('user', {
@@ -137,6 +139,7 @@ async function attachUser(c, next) {
         email: row.email,
         name: row.name,
         role: row.role,
+        ad_bypass: row.ad_bypass,
         created_at: row.created_at,
       });
       c.set('sessionId', row.session_id);
@@ -198,13 +201,14 @@ app.post('/api/auth/register', async (c) => {
     email: input.email,
     name: input.name,
     role: 'user',
+    ad_bypass: 0,
     created_at: now,
   };
   const passwordHash = await hashPassword(input.password);
   try {
     await c.env.DB.prepare(
-      'INSERT INTO users (id, email, name, password_hash, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    ).bind(user.id, user.email, user.name, passwordHash, user.role, now, now).run();
+      'INSERT INTO users (id, email, name, password_hash, role, ad_bypass, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    ).bind(user.id, user.email, user.name, passwordHash, user.role, 0, now, now).run();
   } catch (error) {
     if (String(error?.message || '').includes('UNIQUE')) {
       throw new HttpError(409, 'An account with this email already exists.', 'EMAIL_IN_USE');
@@ -221,7 +225,7 @@ app.post('/api/auth/login', async (c) => {
   c.header('Cache-Control', 'no-store');
   const input = await parseBody(c, loginSchema);
   const user = await c.env.DB.prepare(
-    'SELECT id, email, name, role, password_hash, created_at FROM users WHERE email = ?',
+    'SELECT id, email, name, role, ad_bypass, password_hash, created_at FROM users WHERE email = ?',
   ).bind(input.email).first();
   const valid = user
     ? await verifyPassword(input.password, user.password_hash)
@@ -261,7 +265,7 @@ app.patch('/api/auth/profile', attachUser, requireUser, async (c) => {
   const input = await parseBody(c, profileSchema);
   const now = Date.now();
   const user = await c.env.DB.prepare(
-    'UPDATE users SET name = ?, updated_at = ? WHERE id = ? RETURNING id, email, name, role, created_at',
+    'UPDATE users SET name = ?, updated_at = ? WHERE id = ? RETURNING id, email, name, role, ad_bypass, created_at',
   ).bind(input.name, now, c.get('user').id).first();
   if (!user) throw notFound('Account not found.');
   return c.json({ user: safeUser(user) });
@@ -509,7 +513,7 @@ app.get('/api/admin/stats', async (c) => {
     c.env.DB.prepare('SELECT COUNT(*) AS count FROM users'),
     c.env.DB.prepare('SELECT COUNT(*) AS count FROM watchlist'),
     c.env.DB.prepare('SELECT COUNT(*) AS count FROM watch_history'),
-    c.env.DB.prepare('SELECT id, email, name, role, created_at FROM users ORDER BY created_at DESC LIMIT 10'),
+    c.env.DB.prepare('SELECT id, email, name, role, ad_bypass, created_at FROM users ORDER BY created_at DESC LIMIT 10'),
   ]);
   const countOf = (result) => Number(result?.results?.[0]?.count || 0);
   return c.json({
@@ -523,6 +527,7 @@ app.get('/api/admin/stats', async (c) => {
       email: row.email,
       name: row.name,
       role: row.role,
+      adBypass: Boolean(row.ad_bypass),
       createdAt: new Date(row.created_at).toISOString(),
     })),
   });
@@ -531,7 +536,7 @@ app.get('/api/admin/stats', async (c) => {
 app.get('/api/admin/users', async (c) => {
   const { limit, offset } = parseWith(listParamsSchema, c.req.query());
   const rows = await c.env.DB.prepare(
-    'SELECT id, email, name, role, created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?',
+    'SELECT id, email, name, role, ad_bypass, created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?',
   ).bind(limit, offset).all();
   return c.json({
     users: (rows.results || []).map((row) => ({
@@ -539,8 +544,29 @@ app.get('/api/admin/users', async (c) => {
       email: row.email,
       name: row.name,
       role: row.role,
+      adBypass: Boolean(row.ad_bypass),
       createdAt: new Date(row.created_at).toISOString(),
     })),
+  });
+});
+
+app.patch('/api/admin/users/:userId/ad-bypass', async (c) => {
+  const { userId } = parseWith(adminUserIdParamSchema, c.req.param());
+  const input = await parseBody(c, adBypassSchema);
+  const now = Date.now();
+  const row = await c.env.DB.prepare(
+    'UPDATE users SET ad_bypass = ?, updated_at = ? WHERE id = ? RETURNING id, email, name, role, ad_bypass, created_at',
+  ).bind(input.adBypass ? 1 : 0, now, userId).first();
+  if (!row) throw notFound('User not found.', 'USER_NOT_FOUND');
+  return c.json({
+    user: {
+      id: row.id,
+      email: row.email,
+      name: row.name,
+      role: row.role,
+      adBypass: Boolean(row.ad_bypass),
+      createdAt: new Date(row.created_at).toISOString(),
+    },
   });
 });
 

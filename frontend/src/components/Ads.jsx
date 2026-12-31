@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AD_PLACEMENTS, BANNER_SNIPPETS, ensureAdScript } from '../lib/ads.js';
+import { useAdsEnabled } from '../lib/auth.jsx';
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 const BANNER_FILL_TIMEOUT_MS = 8000;
@@ -36,6 +37,7 @@ function useIsDesktopViewport() {
  * an empty "Advertisement" label or blank space.
  */
 export function BannerAd({ placementId, className = '' }) {
+  const adsEnabled = useAdsEnabled();
   const placement = AD_PLACEMENTS[placementId];
   const snippet = BANNER_SNIPPETS[placementId];
   const [filled, setFilled] = useState(false);
@@ -47,7 +49,7 @@ export function BannerAd({ placementId, className = '' }) {
   }, [placementId]);
 
   useEffect(() => {
-    if (!placement || !snippet) return undefined;
+    if (!adsEnabled || !placement || !snippet) return undefined;
     const token = tokenRef.current;
     const onMessage = (event) => {
       const data = event.data;
@@ -63,9 +65,9 @@ export function BannerAd({ placementId, className = '' }) {
       window.removeEventListener('message', onMessage);
       window.clearTimeout(timeout);
     };
-  }, [placement, snippet]);
+  }, [adsEnabled, placement, snippet]);
 
-  if (!placement || !snippet) return null;
+  if (!adsEnabled || !placement || !snippet) return null;
 
   const monitor = `
 <script>
@@ -157,7 +159,9 @@ ${monitor}
  * ad requests.
  */
 export function TopResponsiveAd() {
+  const adsEnabled = useAdsEnabled();
   const isDesktop = useIsDesktopViewport();
+  if (!adsEnabled) return null;
   return (
     <div className="ad-topbar" data-ad-region="top">
       <BannerAd placementId={isDesktop ? 'banner-728x90' : 'banner-320x50'} />
@@ -173,15 +177,18 @@ export function TopResponsiveAd() {
  * ad content, preventing an empty "Advertisement" label/blank space.
  */
 export function GlobalAdScripts() {
+  const adsEnabled = useAdsEnabled();
   const [nativeFilled, setNativeFilled] = useState(false);
 
   useEffect(() => {
+    if (!adsEnabled) return undefined;
     ensureAdScript(AD_PLACEMENTS.popunder);
     ensureAdScript(AD_PLACEMENTS.socialBar);
     ensureAdScript(AD_PLACEMENTS.nativeBanner);
-  }, []);
+  }, [adsEnabled]);
 
   useEffect(() => {
+    if (!adsEnabled) return undefined;
     if (typeof document === 'undefined') return undefined;
     const id = AD_PLACEMENTS.nativeBanner.containerId;
     const el = document.getElementById(id);
@@ -223,7 +230,9 @@ export function GlobalAdScripts() {
       window.clearInterval(interval);
       observer.disconnect();
     };
-  }, []);
+  }, [adsEnabled]);
+
+  if (!adsEnabled) return null;
 
   return (
     <aside
@@ -246,7 +255,9 @@ export function GlobalAdScripts() {
  * sponsored/noopener protections and never touches the player flow.
  */
 export function SmartlinkAd({ className = '', label = 'Sponsored offer' }) {
+  const adsEnabled = useAdsEnabled();
   const placement = AD_PLACEMENTS.smartlink;
+  if (!adsEnabled) return null;
   return (
     <a
       href={placement.href}

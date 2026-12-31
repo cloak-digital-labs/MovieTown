@@ -188,6 +188,7 @@ export function safeUser(row) {
     email: row.email,
     name: row.name,
     role: row.role,
+    adBypass: Boolean(row.ad_bypass),
     createdAt: new Date(row.created_at).toISOString(),
   };
 }

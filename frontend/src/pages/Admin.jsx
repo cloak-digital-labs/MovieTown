@@ -29,6 +29,8 @@ export default function Admin() {
   const error = statsApi.error || providersApi.error || usersApi.error;
   const [savingProviderId, setSavingProviderId] = useState(null);
   const [providerError, setProviderError] = useState('');
+  const [savingBypassUserId, setSavingBypassUserId] = useState(null);
+  const [bypassError, setBypassError] = useState('');
 
   const toggleProvider = async (provider) => {
     setProviderError('');
@@ -41,6 +43,20 @@ export default function Admin() {
       setProviderError(requestError.message || 'Unable to update provider status.');
     } finally {
       setSavingProviderId(null);
+    }
+  };
+
+  const toggleAdBypass = async (entry) => {
+    setBypassError('');
+    setSavingBypassUserId(entry.id);
+    try {
+      await api.patch(`/admin/users/${encodeURIComponent(entry.id)}/ad-bypass`, { adBypass: !entry.adBypass });
+      clearApiCache();
+      usersApi.reload();
+    } catch (requestError) {
+      setBypassError(requestError.message || 'Unable to update ad bypass setting.');
+    } finally {
+      setSavingBypassUserId(null);
     }
   };
 
@@ -78,6 +94,7 @@ export default function Admin() {
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-5 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6">
+        <div className="min-w-0 space-y-6">
         <section className="card min-w-0 overflow-hidden" aria-label="Users">
           <div className="border-b border-white/[0.06] p-4 sm:p-5">
             <h2 className="text-base font-bold text-white">Users</h2>
@@ -141,6 +158,102 @@ export default function Admin() {
             </>
           )}
         </section>
+
+        <section className="card min-w-0 overflow-hidden lg:col-span-1" aria-label="Ad Settings">
+          <div className="border-b border-white/[0.06] p-4 sm:p-5">
+            <h2 className="text-base font-bold text-white">Ad Settings</h2>
+            <p className="mt-1 text-xs text-zinc-500">Control ad visibility per user. Admin accounts never see ads.</p>
+          </div>
+          {bypassError ? (
+            <div className="mx-4 mt-4 flex items-start gap-2 rounded-lg border border-brand/40 px-3 py-2 text-xs text-brand-400 sm:mx-5" role="alert">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {bypassError}
+            </div>
+          ) : null}
+          {usersApi.loading && !usersApi.data ? (
+            <Spinner label="Loading users..." />
+          ) : !usersApi.data?.users?.length ? (
+            <p className="p-6 text-sm text-zinc-500">No users found.</p>
+          ) : (
+            <>
+              <div className="divide-y divide-white/[0.05] md:hidden">
+                {usersApi.data.users.map((entry) => {
+                  const saving = savingBypassUserId === entry.id;
+                  return (
+                    <div key={entry.id} className="p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-zinc-100">{entry.name}</p>
+                          <p className="truncate text-xs text-zinc-500">{entry.email}</p>
+                          <p className="mt-1 text-[11px] text-zinc-500 capitalize">{entry.role}{entry.role === 'admin' ? ' · ads always off' : ''}</p>
+                        </div>
+                        <button
+                          type="button"
+                          className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                            entry.adBypass ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/[0.06] text-zinc-400'
+                          } ${saving ? 'opacity-60' : ''}`}
+                          disabled={saving}
+                          onClick={() => toggleAdBypass(entry)}
+                          aria-label={`${entry.adBypass ? 'Disable' : 'Enable'} ad bypass for ${entry.name}`}
+                          aria-pressed={entry.adBypass}
+                        >
+                          {saving ? 'Saving...' : (entry.adBypass ? 'Bypass On' : 'Bypass Off')}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-white/[0.06] text-xs uppercase tracking-wider text-zinc-500">
+                    <tr>
+                      <th className="px-5 py-3 font-semibold">User</th>
+                      <th className="px-5 py-3 font-semibold">Role</th>
+                      <th className="px-5 py-3 font-semibold">Bypass Ads</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {usersApi.data.users.map((entry) => {
+                      const saving = savingBypassUserId === entry.id;
+                      return (
+                        <tr key={entry.id} className="hover:bg-white/[0.02]">
+                          <td className="px-5 py-3.5">
+                            <p className="font-semibold text-zinc-100">{entry.name}</p>
+                            <p className="text-xs text-zinc-500">{entry.email}</p>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                              entry.role === 'admin' ? 'bg-brand/15 text-brand-400' : 'bg-white/[0.06] text-zinc-400'
+                            }`}>
+                              {entry.role}
+                            </span>
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <button
+                              type="button"
+                              className={`inline-flex min-h-9 items-center rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                                entry.adBypass ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/20' : 'bg-white/[0.06] text-zinc-400 hover:bg-white/[0.1]'
+                              } ${saving ? 'opacity-60' : ''}`}
+                              disabled={saving}
+                              onClick={() => toggleAdBypass(entry)}
+                              aria-label={`${entry.adBypass ? 'Disable' : 'Enable'} ad bypass for ${entry.name}`}
+                              aria-pressed={entry.adBypass}
+                            >
+                              {saving ? <Loader2 className="mr-1.5 h-3 w-3 animate-spin" aria-hidden="true" /> : null}
+                              {entry.adBypass ? 'Bypass On' : 'Bypass Off'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+        </div>
 
         <div className="min-w-0 space-y-6">
           <section className="card min-w-0 p-4 sm:p-5" aria-label="Player providers">

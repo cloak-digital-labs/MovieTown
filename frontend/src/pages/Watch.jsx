@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft } from 'lucide-react';
 import { api, titlePath } from '../lib/api.js';
 import { useApi } from '../lib/hooks.js';
-import { useAuth } from '../lib/auth.jsx';
+import { useAuth, useAdsEnabled } from '../lib/auth.jsx';
 import { useSEO } from '../lib/seo.js';
 import { formatRuntime, languageLabel } from '../lib/format.js';
 import Artwork from '../components/Artwork.jsx';
@@ -24,6 +24,7 @@ export default function Watch() {
   const { mediaType, id } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
+  const adsEnabled = useAdsEnabled();
   const validMediaType = mediaType === 'movie' || mediaType === 'tv';
   const numericId = positiveInt(id, 0);
   const validId = Boolean(numericId);
@@ -159,9 +160,11 @@ export default function Watch() {
             />
           </Suspense>
 
-          <div className="flex justify-center -mx-4 sm:mx-0">
-            <BannerAd placementId="banner-300x250" className="mt-5" />
-          </div>
+          {adsEnabled ? (
+            <div className="flex justify-center -mx-4 sm:mx-0">
+              <BannerAd placementId="banner-300x250" className="mt-5" />
+            </div>
+          ) : null}
 
           <div className="card mt-5 grid gap-5 p-4 sm:grid-cols-[110px_1fr] sm:p-5">
             <Artwork

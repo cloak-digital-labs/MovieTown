@@ -190,3 +190,92 @@ test('validation rejects malformed and oversized payloads', async () => {
   assert.equal(invalidBody.code, 'INVALID_JSON');
   env.DB.close();
 });
+
+test('admin can toggle ad bypass per user and it persists in auth state', async () => {
+  resetRateLimiters();
+  const env = createTestEnv();
+  const admin = new TestClient(app, env);
+  const user = new TestClient(app, env);
+
+  const adminReg = await admin.request('/api/auth/register', {
+    method: 'POST',
+    body: { name: 'Admin', email: 'admin-ads@example.com', password: 'longpassword1' },
+  });
+  assert.equal(adminReg.status, 201);
+  assert.equal(adminReg.body.user.adBypass, false);
+
+  const userReg = await user.request('/api/auth/register', {
+    method: 'POST',
+    body: { name: 'Bob', email: 'bob-ads@example.com', password: 'longpassword1' },
+  });
+  assert.equal(userReg.status, 201);
+  assert.equal(userReg.body.user.adBypass, false);
+  const userId = userReg.body.user.id;
+
+  // Non-admin cannot toggle.
+  const denied = await user.request(`/api/admin/users/${userId}/ad-bypass`, {
+    method: 'PATCH',
+    body: { adBypass: true },
+  });
+  assert.equal(denied.status, 403);
+
+  // Promote admin.
+  await env.DB.prepare("UPDATE users SET role = 'admin' WHERE email = 'admin-ads@example.com'").run();
+
+  // Invalid payloads.
+  const badBody = await admin.request(`/api/admin/users/${userId}/ad-bypass`, {
+    method: 'PATCH',
+    body: { adBypass: 'yes' },
+  });
+  assert.equal(badBody.status, 400);
+  assert.equal(badBody.body.code, 'VALIDATION_ERROR');
+
+  const missing = await admin.request(`/api/admin/users/${userId}/ad-bypass`, {
+    method: 'PATCH',
+    body: {},
+  });
+  assert.equal(missing.status, 400);
+
+  const unknown = await admin.request('/api/admin/users/00000000-0000-0000-0000-000000000000/ad-bypass', {
+    method: 'PATCH',
+    body: { adBypass: true },
+  });
+  assert.equal(unknown.status, 404);
+
+  // Toggle on.
+  const enabled = await admin.request(`/api/admin/users/${userId}/ad-bypass`, {
+    method: 'PATCH',
+    body: { adBypass: true },
+  });
+  assert.equal(enabled.status, 200);
+  assert.equal(enabled.body.user.id, userId);
+  assert.equal(enabled.body.user.adBypass, true);
+
+  // Persisted in DB.
+  const row = await env.DB.prepare('SELECT ad_bypass FROM users WHERE id = ?').bind(userId).first();
+  assert.equal(row.ad_bypass, 1);
+
+  // Reflected in user auth state (/api/auth/me).
+  const me = await user.request('/api/auth/me');
+  assert.equal(me.status, 200);
+  assert.equal(me.body.user.adBypass, true);
+
+  // Admin users list includes adBypass.
+  const list = await admin.request('/api/admin/users?limit=10');
+  assert.equal(list.status, 200);
+  const listed = list.body.users.find((entry) => entry.id === userId);
+  assert.equal(listed.adBypass, true);
+
+  // Toggle off.
+  const disabled = await admin.request(`/api/admin/users/${userId}/ad-bypass`, {
+    method: 'PATCH',
+    body: { adBypass: false },
+  });
+  assert.equal(disabled.status, 200);
+  assert.equal(disabled.body.user.adBypass, false);
+
+  const meAfter = await user.request('/api/auth/me');
+  assert.equal(meAfter.body.user.adBypass, false);
+
+  env.DB.close();
+});

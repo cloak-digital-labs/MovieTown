@@ -1,7 +1,7 @@
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/hooks.js';
-import { useAuth } from '../lib/auth.jsx';
+import { useAuth, useAdsEnabled } from '../lib/auth.jsx';
 import { useSEO } from '../lib/seo.js';
 import Hero from '../components/Hero.jsx';
 import Row from '../components/Row.jsx';
@@ -12,6 +12,7 @@ import { HeroSkeleton, RowSkeleton } from '../components/Skeleton.jsx';
 export default function Home() {
   useSEO({ title: 'Movies & TV Discovery', description: 'Explore trending movies, Bollywood, Hollywood, Punjabi and South Indian films, TV series, genres and OTT collections.' });
   const { user } = useAuth();
+  const adsEnabled = useAdsEnabled();
   const { data, loading, error, reload } = useApi('/catalog/home', { cacheMs: 60000 });
   const continueApi = useApi('/user/continue', { enabled: Boolean(user) });
 
@@ -87,11 +88,13 @@ export default function Home() {
       <Row title="Disney+ Hotstar Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.hotstarMovies?.items} viewAllTo="/movies?provider=hotstar" />
       <Row title="ZEE5 Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.zee5Movies?.items} viewAllTo="/movies?provider=zee5" />
 
-      <div className="container-page">
-        <div className="flex justify-center">
-          <BannerAd placementId="banner-300x250" className="my-4 sm:my-6" />
+      {adsEnabled ? (
+        <div className="container-page">
+          <div className="flex justify-center">
+            <BannerAd placementId="banner-300x250" className="my-4 sm:my-6" />
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

@@ -104,6 +104,14 @@ export const providerToggleSchema = z.object({
   enabled: z.boolean(),
 }).strict();
 
+export const adminUserIdParamSchema = z.object({
+  userId: z.string().uuid(),
+});
+
+export const adBypassSchema = z.object({
+  adBypass: z.boolean(),
+}).strict();
+
 export const resolveQuerySchema = z.object({
   providerId: z.string().trim().min(1).max(60),
   mediaType,

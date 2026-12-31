@@ -24,6 +24,31 @@ export function AuthProvider({ children }) {
     refresh();
   }, [refresh]);
 
+  // Refresh auth state so admin-controlled flags (like ad bypass) apply
+  // without requiring logout.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onFocus = () => {
+      if (document.visibilityState && document.visibilityState !== 'visible') return;
+      refresh();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('pageshow', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = window.setInterval(() => {
+      if (!document.visibilityState || document.visibilityState === 'visible') refresh();
+    }, 30000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('pageshow', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(timer);
+    };
+  }, [refresh]);
+
   const login = useCallback(async (email, password) => {
     const data = await api.post('/auth/login', { email, password });
     setUser(data.user);
@@ -76,4 +101,14 @@ export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth must be used inside AuthProvider');
   return context;
+}
+
+export function useAdsEnabled() {
+  const { user, loading } = useAuth();
+  // While auth state is resolving, avoid flashing ads to admin/bypass users.
+  if (loading) return false;
+  if (!user) return true;
+  if (user.role === 'admin') return false;
+  if (user.adBypass) return false;
+  return true;
 }

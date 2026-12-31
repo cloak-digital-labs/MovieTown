@@ -86,6 +86,52 @@
   .glass {
     @apply border border-white/10 bg-ink-900/80 backdrop-blur-md;
   }
+
+  .ad-topbar {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    overflow: hidden;
+    padding: 8px 0 4px;
+  }
+
+  .ad-slot {
+    display: flex;
+    max-width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .ad-label {
+    font-size: 9px;
+    line-height: 1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.28);
+  }
+
+  .ad-frame {
+    display: block;
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color-scheme: light;
+  }
+
+  .ad-native-wrap {
+    width: 100%;
+    padding: 8px 0 4px;
+  }
+
+  .ad-native-container {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    justify-content: center;
+    overflow: hidden;
+  }
 }
 
 @layer utilities {

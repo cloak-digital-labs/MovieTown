@@ -106,7 +106,7 @@ cd frontend && npm run build
 - Browse pages for movies and TV with genre, language, year, sort and OTT provider filters, pagination and loading skeletons.
 - Search page + navbar search with debounced suggestions.
 - Movie/TV detail pages with backdrop, poster, metadata, certification, cast, seasons/episodes accordion, recommendations and similar titles.
-- Watch pages with movie playback or TV season/episode selection. Provider iframe loads only after pressing Play; manual server selector; no automatic provider redirects; clear unavailable state.
+- Watch pages with movie playback or TV season/episode selection. VidY is first in the server list and auto-loads as the default server when available (falling back to the first enabled provider); manual server selector; no automatic provider redirects; clear unavailable state.
 - Email/password registration and login, HTTP-only session cookies, CSRF protection, session revocation, profile updates and password changes.
 - Watchlist, watch history and continue-watching persisted in D1 per user.
 - Admin dashboard (stats, user list, provider status with active/inactive toggles). Admins can only toggle existing providers; provider definitions/URLs are fixed server-side and the role can only be granted via a controlled server-side CLI.
@@ -128,7 +128,7 @@ npm run admin:promote -- user@example.com --remote   # asks for explicit flag; w
 
 ## Playback providers
 
-Providers live in `backend/src/embeds/` and are independently configurable: Videasy, VidSrc, VidNest, YouTube Trailer, CineSrc, VidStuck, VidFast, VidLink, Vidy and Vidzee. Only providers that are both `verified` and enabled are listed by `/api/providers` and can be resolved. URLs are built by fixed adapters, validated against exact hostname allowlists (`https` only, no ports/credentials), and never accepted from clients or admins. Admins can only switch existing providers active/inactive; see [docs/PROVIDERS.md](docs/PROVIDERS.md) for hosts, URL patterns, runtime toggle persistence and compliance caveats.
+Providers live in `backend/src/embeds/` and are independently configurable: Vidy (VidY, default player server), Videasy, VidSrc, VidNest, YouTube Trailer, CineSrc, VidStuck, VidFast, VidLink and Vidzee. Only providers that are both `verified` and enabled are listed by `/api/providers` and can be resolved. URLs are built by fixed adapters, validated against exact hostname allowlists (`https` only, no ports/credentials), and never accepted from clients or admins. Admins can only switch existing providers active/inactive; see [docs/PROVIDERS.md](docs/PROVIDERS.md) for hosts, URL patterns, runtime toggle persistence and compliance caveats.
 
 ## Documentation
 

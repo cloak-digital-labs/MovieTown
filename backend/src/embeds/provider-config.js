@@ -28,6 +28,18 @@ const TRAILER_IFRAME = Object.freeze({
 
 export const PROVIDER_CONFIG = Object.freeze([
   Object.freeze({
+    id: 'vidy',
+    name: 'Vidy',
+    adapter: 'vidy',
+    verified: true,
+    enabledByDefault: true,
+    envFlag: 'EMBED_VIDY_ENABLED',
+    mediaTypes: Object.freeze(['movie', 'tv']),
+    allowedHosts: Object.freeze(['www.vidy.st']),
+    description: 'TMDB-ID embed player at the canonical www.vidy.st host (vidy.st redirects there).',
+    iframe: UNSANDBOXED_EMBED_IFRAME,
+  }),
+  Object.freeze({
     id: 'videasy',
     name: 'Videasy',
     adapter: 'videasy',
@@ -122,18 +134,6 @@ export const PROVIDER_CONFIG = Object.freeze([
     mediaTypes: Object.freeze(['movie', 'tv']),
     allowedHosts: Object.freeze(['vidlink.pro']),
     description: 'TMDB-ID embed player. URL format verified against vidlink.pro documentation.',
-    iframe: UNSANDBOXED_EMBED_IFRAME,
-  }),
-  Object.freeze({
-    id: 'vidy',
-    name: 'Vidy',
-    adapter: 'vidy',
-    verified: true,
-    enabledByDefault: true,
-    envFlag: 'EMBED_VIDY_ENABLED',
-    mediaTypes: Object.freeze(['movie', 'tv']),
-    allowedHosts: Object.freeze(['www.vidy.st']),
-    description: 'TMDB-ID embed player at the canonical www.vidy.st host (vidy.st redirects there).',
     iframe: UNSANDBOXED_EMBED_IFRAME,
   }),
   Object.freeze({

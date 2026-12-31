@@ -1,5 +1,13 @@
 import { api } from '../../lib/api.js';
 
+export const DEFAULT_PROVIDER_ID = 'vidy';
+
+export function prioritizeDefaultProvider(providers = []) {
+  const index = providers.findIndex((provider) => provider.id === DEFAULT_PROVIDER_ID);
+  if (index <= 0) return providers;
+  return [providers[index], ...providers.slice(0, index), ...providers.slice(index + 1)];
+}
+
 export async function resolveProvider({ providerId, mediaType, tmdbId, season, episode, videoKey }) {
   const params = new URLSearchParams({
     providerId,

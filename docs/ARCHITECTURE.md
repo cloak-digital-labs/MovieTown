@@ -71,7 +71,7 @@ backend/src/embeds/
 
 ```text
 frontend/src/features/player/
-  Player.jsx              iframe lifecycle, play-to-load, loading/error/unavailable states
+  Player.jsx              iframe lifecycle, default auto-load, loading/error/unavailable states
   ServerSelector.jsx      manual server switching
   EpisodeSelector.jsx     seasons/episodes for TV
   playerService.js        provider fetch + resolve calls
@@ -79,8 +79,7 @@ frontend/src/features/player/
 
 Key rules enforced:
 
-- The iframe is not rendered before a user presses Play.
-- Switching servers is manual; failures never trigger automatic redirects or fallback loops.
+- VidY is ordered first in the provider registry and is the default player server. Opening a movie or TV episode auto-loads VidY when available; if it is disabled, the first other available provider is auto-loaded. Switching servers remains manual; failures never trigger automatic redirects or fallback loops.
 - Only enabled and verified providers are listed publicly. Enablement is the admin override (stored in optional KV binding `PROVIDER_STATE`, outside D1) over the provider's `EMBED_*_ENABLED` env flag; a `verified: false` provider is never enabled.
 - Admins can only toggle an existing registered provider active/inactive; provider definitions, names, hosts and URL adapters are fixed server-side.
 - TV requires both season and episode; movie and TV ID bounds are validated on the backend and at the schema level.

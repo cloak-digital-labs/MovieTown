@@ -10,6 +10,7 @@ test('provider registry builds only exact documented embed URLs', () => {
   const config = getConfig({ ENVIRONMENT: 'test' });
   const labels = listEnabledProviders(config).map((provider) => provider.id);
   assert.deepEqual(labels, [
+    'vidy',
     'videasy',
     'vidsrc',
     'vidnest',
@@ -18,9 +19,9 @@ test('provider registry builds only exact documented embed URLs', () => {
     'vidstuck',
     'vidfast',
     'vidlink',
-    'vidy',
     'vidzee',
   ]);
+  assert.equal(listProviders(config)[0].id, 'vidy');
   assert.ok(listProviders(config).every((provider) => provider.verified === true));
 
   const cases = [
@@ -108,13 +109,13 @@ test('provider API exposes only enabled verified providers and safe resolve resp
   assert.equal(list.status, 200);
   const ids = list.body.providers.map((provider) => provider.id);
   assert.deepEqual(ids, [
+    'vidy',
     'vidsrc',
     'vidnest',
     'youtube-trailer',
     'vidstuck',
     'vidfast',
     'vidlink',
-    'vidy',
     'vidzee',
   ]);
   assert.ok(list.body.providers.every((provider) => provider.enabled && provider.verified));

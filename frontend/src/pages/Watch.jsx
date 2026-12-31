@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { useSEO } from '../lib/seo.js';
 import { formatRuntime, languageLabel } from '../lib/format.js';
 import Artwork from '../components/Artwork.jsx';
+import { BannerAd } from '../components/Ads.jsx';
 import { Spinner } from '../components/Skeleton.jsx';
 
 // Playback UI and episode picker are only needed on watch pages; keep them out of the
@@ -154,6 +155,10 @@ export default function Watch() {
               onStart={handleStart}
             />
           </Suspense>
+
+          <div className="mt-5 flex justify-center -mx-4 sm:mx-0">
+            <BannerAd placementId="banner-300x250" />
+          </div>
 
           <div className="card mt-5 grid gap-5 p-4 sm:grid-cols-[110px_1fr] sm:p-5">
             <Artwork

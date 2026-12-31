@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar.jsx';
 import Footer from './Footer.jsx';
+import { GlobalAdScripts, TopResponsiveAd } from './Ads.jsx';
 import { Spinner } from './Skeleton.jsx';
 
 function ScrollToTop() {
@@ -31,6 +32,8 @@ export default function Layout() {
           </div>
         </Suspense>
       </main>
+      <TopResponsiveAd />
+      <GlobalAdScripts />
       <Footer />
     </div>
   );

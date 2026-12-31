@@ -12,8 +12,6 @@ import SearchBox from './SearchBox.jsx';
 const NAV_LINKS = [
   { to: '/', label: 'Home', end: true },
   { to: '/trending', label: 'Trending' },
-  { to: '/movies', label: 'Movies' },
-  { to: '/tv', label: 'TV Series' },
 ];
 
 function navClass({ isActive }) {
@@ -70,7 +68,7 @@ export default function Navbar() {
       <div className="container-page flex h-16 items-center gap-1.5 sm:gap-3">
         <Logo />
 
-        <nav className="ml-4 hidden items-center gap-1 lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.to}
@@ -88,7 +86,7 @@ export default function Navbar() {
           <NavbarOtt navClass={navClass} />
         </nav>
 
-        <div className="mx-auto hidden w-full max-w-md md:block">
+        <div className="mx-auto hidden w-full max-w-md min-w-0 md:block">
           <SearchBox />
         </div>
 
@@ -101,7 +99,6 @@ export default function Navbar() {
             aria-label="Watchlist"
           >
             <Bookmark className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden lg:inline">Watchlist</span>
           </Link>
           {user ? (
             <Link
@@ -120,9 +117,10 @@ export default function Navbar() {
               onMouseEnter={() => preloadRoute('/login')}
               onFocus={() => preloadRoute('/login')}
               className="btn-primary shrink-0 whitespace-nowrap px-2 py-2 sm:px-3.5"
+              aria-label="Sign in"
             >
               <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Sign in</span>
+              <span className="hidden sm:inline">Sign in</span>
             </Link>
           )}
           <button
@@ -145,17 +143,16 @@ export default function Navbar() {
       {mobileOpen ? (
         <div
           id="mobile-menu"
-          className="animate-slide-down max-h-[calc(100vh-7.5rem)] overflow-y-auto overscroll-contain border-t border-white/[0.06] bg-ink-950/95 lg:hidden"
-          style={{ maxHeight: 'calc(100dvh - 7.5rem)' }}
+          className="animate-slide-down max-h-[calc(100dvh_-_7.5rem)] overflow-y-auto overscroll-contain border-t border-white/[0.06] bg-ink-950/95 lg:hidden"
         >
-          <nav className="container-page flex flex-col gap-1 py-3" aria-label="Mobile">
+          <nav className="container-page flex flex-col gap-1.5 py-3" aria-label="Mobile">
             {NAV_LINKS.map((link) => (
               <NavLink key={link.to} to={link.to} end={link.end} className={navClass} onClick={() => setMobileOpen(false)}>
                 {link.label}
               </NavLink>
             ))}
             <NavLink to="/genres" className={navClass} onClick={() => setMobileOpen(false)}>Genres</NavLink>
-            <div className="mt-1 border-t border-white/[0.06] pt-2">
+            <div className="mt-2 border-t border-white/[0.06] pt-2">
               <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">Category</p>
               {CATEGORY_LINKS.map((item) => (
                 <NavLink
@@ -170,7 +167,7 @@ export default function Navbar() {
                 </NavLink>
               ))}
             </div>
-            <div className="mt-1 border-t border-white/[0.06] pt-2">
+            <div className="mt-2 border-t border-white/[0.06] pt-2">
               <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">OTT</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {OTT_LINKS.map((item) => (

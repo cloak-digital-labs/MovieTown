@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
+import { SmartlinkAd } from './Ads.jsx';
 
 export default function Footer() {
   return (
@@ -40,7 +41,13 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-white/[0.05] py-4">
-        <p className="container-page text-xs text-zinc-600">&copy; {new Date().getFullYear()} MovieTown. All rights reserved.</p>
+        <div className="container-page flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-zinc-600">&copy; {new Date().getFullYear()} MovieTown. All rights reserved.</p>
+          <SmartlinkAd
+            label="Sponsored offer"
+            className="text-xs text-zinc-600 underline decoration-white/10 underline-offset-2 transition-colors hover:text-zinc-400"
+          />
+        </div>
       </div>
     </footer>
   );

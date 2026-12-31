@@ -8,6 +8,7 @@ Defined in `backend/src/embeds/provider-config.js` and wired to adapters in `bac
 
 | Provider ID | Display name | Media | Host | URL pattern (movie / TV) | Iframe sandbox | Default | Env flag |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| `vidy` | Vidy | movie, tv | `www.vidy.st` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled (default player server) | `EMBED_VIDY_ENABLED` |
 | `videasy` | Videasy | movie, tv | `player.videasy.org` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | sandboxed | enabled | `EMBED_VIDEASY_ENABLED` |
 | `vidsrc` | VidSrc | movie, tv | `vidsrc.mov` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}/{season}/{episode}` | sandboxed | enabled | `EMBED_VIDSRC_ENABLED` |
 | `vidnest` | VidNest | movie, tv | `vidnest.org` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDNEST_ENABLED` |
@@ -16,8 +17,9 @@ Defined in `backend/src/embeds/provider-config.js` and wired to adapters in `bac
 | `vidstuck` | VidStuck | movie, tv | `vidstuck.cc` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDSTUCK_ENABLED` |
 | `vidfast` | VidFast | movie, tv | `player.vidfast.vc` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDFAST_ENABLED` |
 | `vidlink` | VidLink | movie, tv | `vidlink.pro` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDLINK_ENABLED` |
-| `vidy` | Vidy | movie, tv | `www.vidy.st` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDY_ENABLED` |
 | `vidzee` | Vidzee | movie, tv | `vidzee.site` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDZEE_ENABLED` |
+
+`vidy` is listed first and is the player's default server. When it is enabled and available for the title, it is automatically selected and loaded first; if an admin or env flag disables it, the player falls back to the first other enabled provider in the order above. No other provider's configuration is changed by the default selection.
 
 \* These providers were verified to detect any iframe `sandbox` attribute and display an error (for example “Please Disable Sandbox” or “Sandbox Detected”) instead of the player, even when `allow-scripts` and `allow-forms` are present. Their server iframe policy returns `sandbox: null`, and `Player.jsx` omits the attribute only when it receives `null`.
 
@@ -53,11 +55,11 @@ Admins can toggle any registered provider active or inactive from the Admin dash
 
 ## Iframe policy
 
-- The iframe is not created until the user clicks Play.
-- No automatic redirects or automatic fallback between servers. If a server errors or is unavailable, the UI shows an unavailable state with Retry and keeps the manual server selector available.
+- When a movie or TV episode watch page opens, the player automatically selects and loads VidY first when it is enabled and available; if VidY is disabled or unavailable, it auto-loads the first other available provider in registry order.
+- No automatic redirects or automatic fallback between servers. If the auto-loaded server errors or is unavailable, the UI shows an unavailable state with Retry and keeps the manual server selector available.
 - `sandbox`, `allow`, and `referrerPolicy` are returned by the server from per-provider config. `videasy`, `vidsrc`, and `cinesrc` use `allow-scripts allow-same-origin allow-forms allow-presentation allow-popups`; YouTube uses a narrower set without forms/popups. The six providers marked `omitted*` above receive `sandbox: null` and the frontend omits the attribute. All iframes also receive `allowFullScreen`, a strict referrer policy, and only playback-related permissions in `allow`.
-- The unsandboxed exception is intentionally narrow and provider-specific: never remove the sandbox attribute globally or from a provider unless a browser check confirms it rejects sandboxed embeds. Those providers remain protected by the exact host allowlist, `frame-src` CSP, server-only URL generation, no proxying/downloading, click-to-load (no iframe before Play), and no automatic redirects or fallback. Re-test a provider's sandbox compatibility when its embed changes.
-- Switching server while a player is active is a manual user action and replaces the iframe source; switching episodes resets playback to the idle (press Play) state.
+- The unsandboxed exception is intentionally narrow and provider-specific: never remove the sandbox attribute globally or from a provider unless a browser check confirms it rejects sandboxed embeds. Those providers remain protected by the exact host allowlist, `frame-src` CSP, server-only URL generation, no proxying/downloading, default-only auto-loading, and no automatic redirects or fallback. Re-test a provider's sandbox compatibility when its embed changes.
+- Switching server while a player is active is a manual user action and replaces the iframe source; opening another title or switching episodes resets playback and auto-loads the default server again.
 - Only the selected provider's URL is resolved/loaded; other providers are not preloaded.
 
 ## Compliance and verification status

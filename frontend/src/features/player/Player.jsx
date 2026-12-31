@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Info, Loader2, Play, RefreshCw } from 'lucide-react';
 import Artwork from '../../components/Artwork.jsx';
-import { isProviderAvailable, resolveProvider } from './playerService.js';
+import { isProviderAvailable, prioritizeDefaultProvider, resolveProvider } from './playerService.js';
 import ServerSelector from './ServerSelector.jsx';
 
 export default function Player({
@@ -18,7 +18,9 @@ export default function Player({
   onStart,
 }) {
   const available = useMemo(
-    () => providers.filter((provider) => isProviderAvailable(provider, { mediaType, season, episode, videoKey })),
+    () => prioritizeDefaultProvider(
+      providers.filter((provider) => isProviderAvailable(provider, { mediaType, season, episode, videoKey })),
+    ),
     [providers, mediaType, season, episode, videoKey],
   );
 
@@ -29,6 +31,8 @@ export default function Player({
   const [frameLoading, setFrameLoading] = useState(false);
   const [error, setError] = useState('');
   const requestId = useRef(0);
+  const autoLoadedKey = useRef('');
+  const playbackKey = `${mediaType}:${tmdbId}:${season ?? ''}:${episode ?? ''}`;
 
   useEffect(() => {
     if (!available.length) {
@@ -43,12 +47,13 @@ export default function Player({
   // Reset playback state when the title/episode changes.
   useEffect(() => {
     requestId.current += 1;
+    autoLoadedKey.current = '';
     setStarted(false);
     setResolved(null);
     setLoading(false);
     setFrameLoading(false);
     setError('');
-  }, [mediaType, tmdbId, season, episode]);
+  }, [mediaType, tmdbId, season, episode, playbackKey]);
 
   // Hide the loading veil even if a cross-origin iframe never fires load.
   useEffect(() => {
@@ -91,6 +96,14 @@ export default function Player({
       if (currentRequest === requestId.current) setLoading(false);
     }
   }, [mediaType, tmdbId, season, episode, videoKey, onStart]);
+
+  // Load the preferred default provider (VidY when available, otherwise the
+  // first available provider) once whenever a title or episode opens.
+  useEffect(() => {
+    if (!available.length || autoLoadedKey.current === playbackKey) return;
+    autoLoadedKey.current = playbackKey;
+    loadProvider(available[0]);
+  }, [available, loadProvider, playbackKey]);
 
   const handleSelect = (providerId) => {
     if (providerId === selectedId && started && !error) return;

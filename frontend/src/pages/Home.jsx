@@ -6,6 +6,7 @@ import { useSEO } from '../lib/seo.js';
 import Hero from '../components/Hero.jsx';
 import Row from '../components/Row.jsx';
 import ContinueWatching from '../components/ContinueWatching.jsx';
+import { BannerAd } from '../components/Ads.jsx';
 import { HeroSkeleton, RowSkeleton } from '../components/Skeleton.jsx';
 
 export default function Home() {
@@ -85,6 +86,12 @@ export default function Home() {
       <Row title="Prime Video Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.primeVideoMovies?.items} viewAllTo="/movies?provider=prime" />
       <Row title="Disney+ Hotstar Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.hotstarMovies?.items} viewAllTo="/movies?provider=hotstar" />
       <Row title="ZEE5 Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.zee5Movies?.items} viewAllTo="/movies?provider=zee5" />
+
+      <div className="container-page py-5">
+        <div className="-mx-4 flex justify-center sm:mx-0">
+          <BannerAd placementId="banner-300x250" />
+        </div>
+      </div>
     </div>
   );
 }

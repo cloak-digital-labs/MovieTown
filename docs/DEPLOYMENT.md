@@ -118,7 +118,7 @@ The script targets the `DB` binding and waits 3 seconds with a warning before ru
 - [ ] Admin promotion works and admin dashboard is forbidden to normal users.
 - [ ] Register, login, watchlist, history, continue watching manually verified on desktop and mobile widths.
 - [ ] TMDB images load directly from `image.tmdb.org`; missing artwork falls back gracefully.
-- [ ] Player iframe loads only after pressing Play; manual server switching works; unavailable state displays on blocked/failed providers.
+- [ ] Watch pages auto-load VidY first by default (or the first enabled provider if VidY is toggled off); manual server switching works; unavailable state displays on blocked/failed providers.
 - [ ] Only providers with reviewed authorization are enabled (`EMBED_*_ENABLED`), and docs/PROVIDERS.md caveat is acknowledged.
 - [ ] Cloudflare dashboard resource usage (Workers requests, D1 reads/writes, bandwidth) reviewed against free-tier limits; logging/analytics left minimal.
 

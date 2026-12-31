@@ -1,10 +1,11 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { Play, X } from 'lucide-react';
 import { episodeLabel, progressPercent } from '../lib/format.js';
 import { preloadRoute } from '../lib/preload.js';
 import Artwork from './Artwork.jsx';
 
-export default function ContinueWatching({ items = [], onRemove }) {
+function ContinueWatching({ items = [], onRemove }) {
   if (!items.length) return null;
   return (
     <section className="container-page py-4 sm:py-5" aria-label="Continue watching">
@@ -64,3 +65,5 @@ export default function ContinueWatching({ items = [], onRemove }) {
     </section>
   );
 }
+
+export default memo(ContinueWatching);

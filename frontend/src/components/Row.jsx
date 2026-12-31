@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieCard from './MovieCard.jsx';
 
-export default function Row({ title, subtitle, items = [], viewAllTo }) {
+function Row({ title, subtitle, items = [], viewAllTo }) {
   const scrollerRef = useRef(null);
   const [canScroll, setCanScroll] = useState({ left: false, right: false });
 
@@ -94,3 +94,5 @@ export default function Row({ title, subtitle, items = [], viewAllTo }) {
     </section>
   );
 }
+
+export default memo(Row);

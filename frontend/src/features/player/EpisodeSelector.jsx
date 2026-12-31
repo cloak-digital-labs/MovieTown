@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Loader2, Play } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import Artwork from '../../components/Artwork.jsx';
 
-export default function EpisodeSelector({ tmdbId, seasons = [], selectedSeason, selectedEpisode, onSelect }) {
+function EpisodeSelector({ tmdbId, seasons = [], selectedSeason, selectedEpisode, onSelect }) {
   const usableSeasons = seasons.filter((season) => season.episodeCount > 0 || season.seasonNumber > 0);
   const [episodes, setEpisodes] = useState([]);
   const [loading, setLoading] = useState(false);

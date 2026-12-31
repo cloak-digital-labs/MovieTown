@@ -1,6 +1,7 @@
+import { memo } from 'react';
 import { Server } from 'lucide-react';
 
-export default function ServerSelector({ providers = [], selectedId, onSelect, disabled = false }) {
+function ServerSelector({ providers = [], selectedId, onSelect, disabled = false }) {
   if (!providers.length) return null;
   return (
     <div>
@@ -39,3 +40,5 @@ export default function ServerSelector({ providers = [], selectedId, onSelect, d
     </div>
   );
 }
+
+export default memo(ServerSelector);

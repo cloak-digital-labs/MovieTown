@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Film } from 'lucide-react';
 import { imageSrcSet, imageUrl } from '../lib/api.js';
 
@@ -13,7 +13,7 @@ const DEFAULT_SIZES = {
   w1280: '100vw',
 };
 
-export default function Artwork({
+function Artwork({
   path,
   size = 'w500',
   sizes,
@@ -58,3 +58,5 @@ export default function Artwork({
     />
   );
 }
+
+export default memo(Artwork);

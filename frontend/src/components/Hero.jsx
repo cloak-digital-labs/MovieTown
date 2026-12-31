@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Info, Play, Star } from 'lucide-react';
 import { titlePath, watchPath } from '../lib/api.js';
 import { preloadRoute } from '../lib/preload.js';
 import Artwork from './Artwork.jsx';
 
-export default function Hero({ items = [] }) {
+function Hero({ items = [] }) {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -108,3 +108,5 @@ export default function Hero({ items = [] }) {
     </section>
   );
 }
+
+export default memo(Hero);

@@ -13,7 +13,6 @@ import {
   ensureCsrfCookie,
   getSessionToken,
   hashPassword,
-  rateLimit,
   safeUser,
   setSessionCookie,
   sha256Base64Url,
@@ -21,6 +20,8 @@ import {
   verifyPassword,
   randomToken,
 } from './security.js';
+import { applyRateLimit } from './rate-limit.js';
+import { redisHealthCheck } from './redis.js';
 import {
   adBypassSchema,
   adminUserIdParamSchema,
@@ -63,8 +64,8 @@ import { writeProviderOverride } from './embeds/state.js';
 const app = new Hono();
 const configOf = (c) => getConfig(c.env);
 
-function rateLimitGuard(c, config, options) {
-  const result = rateLimit(c, config, options);
+async function rateLimitGuard(c, config, options) {
+  const result = await applyRateLimit(c, config, options);
   if (result.limited) {
     throw new HttpError(429, 'Too many attempts. Please wait and try again.', 'RATE_LIMITED', {
       'Retry-After': String(result.retryAfter),
@@ -170,10 +171,15 @@ app.get('/api/health', async (c) => {
   const config = configOf(c);
   try {
     await c.env.DB.prepare('SELECT 1 AS ok').first();
+    const redis = await Promise.race([
+      redisHealthCheck(config),
+      new Promise((resolve) => setTimeout(() => resolve({ status: 'timeout' }), Math.max(750, (config.redisTimeoutMs || 250) + 250))),
+    ]);
     return c.json({
       status: 'ok',
       database: 'ok',
       tmdb: isTmdbConfigured(config) ? 'configured' : 'missing',
+      redis: redis.status,
     });
   } catch {
     return c.json({ status: 'degraded', database: 'error', code: 'DATABASE_UNAVAILABLE' }, 503);
@@ -189,7 +195,7 @@ app.get('/api/auth/csrf', (c) => {
 // --- Authentication ---------------------------------------------------------
 app.post('/api/auth/register', async (c) => {
   const config = configOf(c);
-  rateLimitGuard(c, config, { name: 'register', max: config.rateLimitMaxRegister });
+  await rateLimitGuard(c, config, { name: 'register', max: config.rateLimitMaxRegister });
   c.header('Cache-Control', 'no-store');
   const input = await parseBody(c, registerSchema);
   const existing = await c.env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(input.email).first();
@@ -221,7 +227,7 @@ app.post('/api/auth/register', async (c) => {
 
 app.post('/api/auth/login', async (c) => {
   const config = configOf(c);
-  rateLimitGuard(c, config, { name: 'login', max: config.rateLimitMaxLogin });
+  await rateLimitGuard(c, config, { name: 'login', max: config.rateLimitMaxLogin });
   c.header('Cache-Control', 'no-store');
   const input = await parseBody(c, loginSchema);
   const user = await c.env.DB.prepare(
@@ -273,7 +279,7 @@ app.patch('/api/auth/profile', attachUser, requireUser, async (c) => {
 
 app.post('/api/auth/password', attachUser, requireUser, async (c) => {
   const config = configOf(c);
-  rateLimitGuard(c, config, { name: 'password', max: config.rateLimitMaxLogin });
+  await rateLimitGuard(c, config, { name: 'password', max: config.rateLimitMaxPassword, keyExtra: c.get('user')?.id || '' });
   c.header('Cache-Control', 'no-store');
   const input = await parseBody(c, changePasswordSchema);
   const user = await c.env.DB.prepare('SELECT id, password_hash FROM users WHERE id = ?')
@@ -295,6 +301,7 @@ const PUBLIC_CACHE = 'public, max-age=60, s-maxage=300';
 
 app.get('/api/catalog/genres', async (c) => {
   const config = configOf(c);
+  await rateLimitGuard(c, config, { name: 'catalog', max: config.rateLimitMaxCatalog, windowMs: 300000 });
   const genres = await getGenres(c.env, config);
   c.header('Cache-Control', 'public, max-age=300, s-maxage=3600');
   return c.json({ genres });
@@ -302,6 +309,7 @@ app.get('/api/catalog/genres', async (c) => {
 
 app.get('/api/catalog/home', async (c) => {
   const config = configOf(c);
+  await rateLimitGuard(c, config, { name: 'catalog', max: config.rateLimitMaxCatalog, windowMs: 300000 });
   const home = await getHome(c.env, config);
   c.header('Cache-Control', PUBLIC_CACHE);
   return c.json(home);
@@ -309,6 +317,7 @@ app.get('/api/catalog/home', async (c) => {
 
 app.get('/api/catalog/list', async (c) => {
   const config = configOf(c);
+  await rateLimitGuard(c, config, { name: 'catalog', max: config.rateLimitMaxCatalog, windowMs: 300000 });
   const query = parseWith(listQuerySchema, c.req.query());
   const result = await getList(c.env, config, query);
   c.header('Cache-Control', PUBLIC_CACHE);
@@ -317,6 +326,7 @@ app.get('/api/catalog/list', async (c) => {
 
 app.get('/api/catalog/discover', async (c) => {
   const config = configOf(c);
+  await rateLimitGuard(c, config, { name: 'catalog', max: config.rateLimitMaxCatalog, windowMs: 300000 });
   const query = parseWith(discoverQuerySchema, c.req.query());
   const result = await discoverTitles(c.env, config, query);
   c.header('Cache-Control', PUBLIC_CACHE);
@@ -325,6 +335,7 @@ app.get('/api/catalog/discover', async (c) => {
 
 app.get('/api/catalog/search', async (c) => {
   const config = configOf(c);
+  await rateLimitGuard(c, config, { name: 'search', max: config.rateLimitMaxSearch, windowMs: 300000 });
   const query = parseWith(searchQuerySchema, c.req.query());
   const result = await searchTitles(c.env, config, query);
   c.header('Cache-Control', PUBLIC_CACHE);
@@ -333,6 +344,7 @@ app.get('/api/catalog/search', async (c) => {
 
 app.get('/api/catalog/tv/:id/season/:seasonNumber', async (c) => {
   const config = configOf(c);
+  await rateLimitGuard(c, config, { name: 'catalog', max: config.rateLimitMaxCatalog, windowMs: 300000 });
   const params = parseWith(seasonParamsSchema, c.req.param());
   const season = await getSeason(c.env, config, params.id, params.seasonNumber);
   if (!season) throw notFound('Season not found.');
@@ -342,6 +354,7 @@ app.get('/api/catalog/tv/:id/season/:seasonNumber', async (c) => {
 
 app.get('/api/catalog/:mediaType/:id', async (c) => {
   const config = configOf(c);
+  await rateLimitGuard(c, config, { name: 'catalog', max: config.rateLimitMaxCatalog, windowMs: 300000 });
   const params = parseWith(mediaParamSchema, c.req.param());
   const item = await getDetails(c.env, config, params.mediaType, params.id);
   if (!item) throw notFound('Title not found.');
@@ -352,12 +365,14 @@ app.get('/api/catalog/:mediaType/:id', async (c) => {
 // --- Playback providers -----------------------------------------------------
 app.get('/api/providers', async (c) => {
   const config = await getRuntimeConfig(c.env);
+  await rateLimitGuard(c, config, { name: 'catalog', max: config.rateLimitMaxCatalog, windowMs: 300000 });
   c.header('Cache-Control', 'public, max-age=60');
   return c.json({ providers: listEnabledProviders(config) });
 });
 
 app.get('/api/providers/resolve', async (c) => {
   const config = await getRuntimeConfig(c.env);
+  await rateLimitGuard(c, config, { name: 'resolve', max: config.rateLimitMaxResolve, windowMs: 300000 });
   const query = parseWith(resolveQuerySchema, c.req.query());
   const result = resolvePlayback({ config, ...query });
   if (result.error) {
@@ -379,6 +394,16 @@ app.get('/api/providers/resolve', async (c) => {
 // --- Authenticated user data (never publicly cached) ------------------------
 app.use('/api/user/*', noStore, attachUser, requireUser);
 app.use('/api/admin/*', noStore, attachUser, requireAdmin);
+app.use('/api/admin/*', async (c, next) => {
+  const config = await getRuntimeConfig(c.env);
+  await rateLimitGuard(c, config, {
+    name: 'admin',
+    max: config.rateLimitMaxAdmin,
+    windowMs: 300000,
+    keyExtra: c.get('user')?.id || '',
+  });
+  await next();
+});
 
 function mapWatchlistRow(row) {
   return {

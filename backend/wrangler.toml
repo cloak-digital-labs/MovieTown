@@ -17,6 +17,9 @@ APP_URL = "https://movietown.info"
 ALLOWED_ORIGINS = "https://movietown.info,https://www.movietown.info"
 TMDB_LANGUAGE = "en-US"
 TMDB_REGION = "IN"
+# Redis (Upstash) is disabled by default. Enable only after secrets are set.
+REDIS_ENABLED = "true"
+REDIS_TIMEOUT_MS = "500"
 
 # Create the D1 database first (see docs/DEPLOYMENT.md) and replace this id.
 [[d1_databases]]
@@ -42,15 +45,13 @@ id = "623dab87f77e4d548b36b7d8b58877ad"
 #   wrangler secret put EMBED_VIDLINK_ENABLED
 #   wrangler secret put EMBED_VIDY_ENABLED
 #   wrangler secret put EMBED_VIDZEE_ENABLED
+#   wrangler secret put UPSTASH_REDIS_REST_URL   (optional; required when REDIS_ENABLED=true)
+#   wrangler secret put UPSTASH_REDIS_REST_TOKEN (optional; required when REDIS_ENABLED=true)
 #
-# Durable admin provider toggles use an optional KV namespace. Create it once
-# and paste the returned id here, then redeploy:
-#   wrangler kv namespace create PROVIDER_STATE
-# [[kv_namespaces]]
-# binding = "PROVIDER_STATE"
-# id = "<KV_NAMESPACE_ID>"
-# Without this binding, admin toggles still work locally/per-isolate but are
-# not shared across Worker isolates.
+# Durable admin provider toggles use the KV namespace below (PROVIDER_STATE).
+# Keep KV for provider settings / globally distributed read-heavy config cache.
+# Redis (Upstash) is auxiliary for atomic rate limiting and shared hot TMDB cache;
+# D1 remains the source of truth for users/sessions/watch history/ad bypass.
 
 [observability.logs]
 enabled = false

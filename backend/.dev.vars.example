@@ -29,3 +29,18 @@ EMBED_VIDFAST_ENABLED="true"
 EMBED_VIDLINK_ENABLED="true"
 EMBED_VIDY_ENABLED="true"
 EMBED_VIDZEE_ENABLED="true"
+
+# Upstash Redis (optional). Keep disabled by default.
+# Create a database at https://upstash.com and copy REST URL/token.
+# For local dev use .dev.vars only; for production use Wrangler secrets.
+REDIS_ENABLED="false"
+UPSTASH_REDIS_REST_URL=""
+UPSTASH_REDIS_REST_TOKEN=""
+REDIS_TIMEOUT_MS="250"
+
+# Optional rate-limit tuning
+RATE_LIMIT_MAX_PASSWORD="5"
+RATE_LIMIT_MAX_SEARCH="60"
+RATE_LIMIT_MAX_CATALOG="300"
+RATE_LIMIT_MAX_RESOLVE="60"
+RATE_LIMIT_MAX_ADMIN="120"

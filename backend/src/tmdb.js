@@ -94,9 +94,10 @@ async function tmdbRequest(path, params, config) {
 async function tmdbCached(env, config, { key, ttl, path, params, suffix = '' }) {
   ensureTmdbConfigured(config);
   const language = params?.language === undefined ? config.tmdbLanguage : params.language;
-  const cacheKey = `tmdb:v1:${language}:${config.tmdbRegion}:${key}:${suffix}`;
+  const cacheKey = `tmdb:v2:${language}:${config.tmdbRegion}:${key}:${suffix}`;
   return cachedJson({
     env,
+    config,
     key: cacheKey,
     ttlSeconds: ttl,
     fetcher: () => tmdbRequest(path, { language, ...params }, config),

@@ -101,6 +101,28 @@ npm run admin:promote -- owner@example.com --remote
 
 The script targets the `DB` binding and waits 3 seconds with a warning before running remote SQL. For local testing use `--local` (default).
 
+## Redis (Upstash) setup (optional, disabled by default)
+
+Redis is auxiliary only: D1 remains the source of truth for users/sessions/watch history/ad bypass. KV remains for provider settings.
+
+1. Create an Upstash Redis database (REST enabled). Use separate dev/prod databases.
+2. Set Worker secrets (never commit values, never expose to frontend):
+   `ash
+   npx wrangler secret put UPSTASH_REDIS_REST_URL
+   npx wrangler secret put UPSTASH_REDIS_REST_TOKEN
+   `
+3. Enable Redis via env/vars (default is false):
+   - REDIS_ENABLED=true
+   - REDIS_TIMEOUT_MS=250 (recommended 250-500ms)
+4. Local dev: copy `backend/.dev.vars.example` to `backend/.dev.vars` and set the same vars locally.
+5. Verify: GET /api/health should report "redis":"ok" (or disabled when off).
+6. Rollback: set REDIS_ENABLED=false (or remove secrets). The API falls back to local in-isolate rate limiting and Cache API/memory TMDB caching.
+
+Operational notes:
+- Redis is used for atomic global rate limiting and shared hot TMDB response cache (public catalog only).
+- Private/auth/admin/user responses are never cached in Redis.
+- If Redis times out/errors, requests fall back safely (no secret leakage, no unnecessary API breakage).
+
 ## Production environment checklist
 
 - [ ] Domain `movietown.info` is active in Cloudflare DNS; `api.movietown.info` resolves to Worker with valid HTTPS certificate.

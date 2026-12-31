@@ -145,10 +145,12 @@ export function verifyCsrf(c, config) {
   return timingSafeEqualStrings(cookieToken, headerToken);
 }
 
-export function clientIp(c) {
-  return c.req.header('cf-connecting-ip')?.trim()
-    || c.req.header('x-forwarded-for')?.split(',')[0]?.trim()
-    || 'local';
+export function clientIp(c, config) {
+  const cfIp = c.req.header('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
+  // Do not trust spoofable forwarded headers in production.
+  if (config?.isProduction) return 'unknown';
+  return c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
 }
 
 // Isolate-local fixed-window limiter. It is free-tier compatible and protects
@@ -156,12 +158,12 @@ export function clientIp(c) {
 // Cloudflare's edge (WAF/rate limiting rules) when needed.
 const buckets = new Map();
 
-export function rateLimit(c, config, { name, max, windowMs = config.rateLimitWindowMs }) {
-  const key = `${name}:${clientIp(c)}`;
+export function rateLimit(c, config, { name, max, windowMs = config.rateLimitWindowMs, key }) {
+  const bucketKey = key || `${name}:${clientIp(c, config)}`;
   const now = Date.now();
-  const current = buckets.get(key);
+  const current = buckets.get(bucketKey);
   if (!current || now - current.startedAt >= windowMs) {
-    buckets.set(key, { startedAt: now, count: 1 });
+    buckets.set(bucketKey, { startedAt: now, count: 1 });
   } else {
     current.count += 1;
     if (current.count > max) {

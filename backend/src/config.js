@@ -55,6 +55,7 @@ export function getConfig(env = {}, providerOverrides = {}) {
   return {
     environment,
     isProduction,
+    redisKeyPrefix: isProduction ? 'movietown:prod' : 'movietown:dev',
     appOrigin,
     allowedOrigins,
     tmdbToken: env.TMDB_READ_ACCESS_TOKEN || '',
@@ -67,6 +68,15 @@ export function getConfig(env = {}, providerOverrides = {}) {
     rateLimitWindowMs: parsePositiveInt(env.RATE_LIMIT_WINDOW_SECONDS, 900, 3600) * 1000,
     rateLimitMaxLogin: parsePositiveInt(env.RATE_LIMIT_MAX_LOGIN, 10, 1000),
     rateLimitMaxRegister: parsePositiveInt(env.RATE_LIMIT_MAX_REGISTER, 5, 1000),
+    rateLimitMaxPassword: parsePositiveInt(env.RATE_LIMIT_MAX_PASSWORD, 5, 1000),
+    rateLimitMaxSearch: parsePositiveInt(env.RATE_LIMIT_MAX_SEARCH, 60, 5000),
+    rateLimitMaxCatalog: parsePositiveInt(env.RATE_LIMIT_MAX_CATALOG, 300, 10000),
+    rateLimitMaxResolve: parsePositiveInt(env.RATE_LIMIT_MAX_RESOLVE, 60, 5000),
+    rateLimitMaxAdmin: parsePositiveInt(env.RATE_LIMIT_MAX_ADMIN, 120, 5000),
+    redisEnabled: parseBoolean(env.REDIS_ENABLED, false),
+    upstashRedisRestUrl: env.UPSTASH_REDIS_REST_URL || '',
+    upstashRedisRestToken: env.UPSTASH_REDIS_REST_TOKEN || '',
+    redisTimeoutMs: parsePositiveInt(env.REDIS_TIMEOUT_MS, 250, 500),
     providerFlags,
   };
 }

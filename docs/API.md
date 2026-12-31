@@ -75,7 +75,7 @@ Session cookie: `mt_session` (`HttpOnly`, `SameSite=Lax`, `Secure` in production
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/providers` | Only enabled + verified providers: id, name, description, mediaTypes, capabilities, enabled, verified |
-| GET | `/providers/resolve?providerId=&mediaType=&tmdbId=&season=&episode=&videoKey=` | Validates IDs and builds fixed provider URL. Returns `{provider, playback: {url, iframe: {sandbox, allow, referrerPolicy}}}`. Errors: 404 `PROVIDER_UNAVAILABLE`, 400 `VALIDATION_ERROR`/`INVALID_PLAYBACK_CONTEXT`/`UNSUPPORTED_MEDIA_TYPE`, 502 `PROVIDER_URL_REJECTED` |
+| GET | `/providers/resolve?providerId=&mediaType=&tmdbId=&season=&episode=&videoKey=` | Validates IDs and builds fixed provider URL. Returns `{provider, playback: {url, iframe: {sandbox, allow, referrerPolicy}}}`; `sandbox` is a token string or `null` for providers that reject sandboxed iframes (omit the attribute when `null`). Errors: 404 `PROVIDER_UNAVAILABLE`, 400 `VALIDATION_ERROR`/`INVALID_PLAYBACK_CONTEXT`/`UNSUPPORTED_MEDIA_TYPE`, 502 `PROVIDER_URL_REJECTED` |
 
 ## Admin (role `admin`, private, no-store)
 

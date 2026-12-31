@@ -197,7 +197,7 @@ export default function Player({
               src={resolved.playback.url}
               title={`${title} — ${resolved.provider.name} player`}
               className="absolute inset-0 h-full w-full border-0 bg-black"
-              sandbox={resolved.playback.iframe.sandbox}
+              sandbox={resolved.playback.iframe.sandbox || undefined}
               allow={resolved.playback.iframe.allow}
               referrerPolicy={resolved.playback.iframe.referrerPolicy}
               allowFullScreen

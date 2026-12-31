@@ -6,14 +6,14 @@
 
 Command: `cd backend && npm test`
 
-Result: **27 tests passed, 0 failed** (Node.js `node:test`, using an in-memory D1-compatible adapter over Node's built-in `node:sqlite` and the real migration SQL).
+Result: **28 tests passed, 0 failed** (Node.js `node:test`, using an in-memory D1-compatible adapter over Node's built-in `node:sqlite` and the real migration SQL).
 
 Coverage:
 
 - **Security/validation (`security.test.js`)** — PBKDF2 hash/verify; embed URL allowlist rejection of `http`, foreign hosts, ports, credentials, `javascript:`; independent provider flags; migration table/index/constraint checks; foreign key cascade; CORS allow/block + security headers; CSRF missing/wrong token/bad origin rejection; production cookie flags (`HttpOnly`, `Secure`, `SameSite=Lax`).
 - **Authentication (`auth.test.js`)** — registration creates only `user` and rejects role injection; duplicate email 409; login success/failure; current session; logout revocation; session expiry; password change verifies current password and revokes other sessions; admin route forbidden/allowed after server-side promotion; profile update; login rate limit 429 + `Retry-After`; malformed JSON/validation errors.
 - **User data (`user-data.test.js`)** — auth guard on user routes; `private, no-store`; per-user watchlist isolation; upsert without duplicates; deletion; history/continue watching ordering; movie vs TV season/episode validation; progress completion at 95%; history deletion; admin diagnostics without secrets.
-- **Providers (`providers.test.js`)** — exact movie/TV URL patterns for Videasy, VidSrc, VidNest, YouTube trailer, CineSrc, VidStuck, VidFast, VidLink, Vidy and Vidzee; sandbox/referrer config; invalid ID/season/unknown/disabled rejection; public provider list excludes disabled/unverified and secrets; resolve endpoint success/error paths; admin-only provider active/inactive toggle with KV persistence, strict body validation, rejection of add routes, and immediate effect on `/providers` and `/providers/resolve`.
+- **Providers (`providers.test.js`)** — exact movie/TV URL patterns for Videasy, VidSrc, VidNest, YouTube trailer, CineSrc, VidStuck, VidFast, VidLink, Vidy and Vidzee; per-provider sandbox policy (six verified unsandboxed exceptions vs. sandboxed providers), limited iframe permissions, referrer policy; invalid ID/season/unknown/disabled rejection; public provider list excludes disabled/unverified and secrets; resolve endpoint success/error paths; admin-only provider active/inactive toggle with KV persistence, strict body validation, rejection of add routes, and immediate effect on `/providers` and `/providers/resolve`.
 - **Catalogue/cache (`catalog.test.js`)** — mocked TMDB: list normalisation; cache reuse prevents duplicate TMDB requests; home rails and regional/OTT filter URLs; multi-search filters people and case-insensitive cache reuse; detail/season normalisation with missing metadata; 404/400 handling; upstream 500 → 502; timeout → 504; missing TMDB config → 503.
 
 ### Frontend build
@@ -57,7 +57,7 @@ The migration file is applied fresh in every backend test database and asserted 
 ## Not verified / requires external credentials or manual testing
 
 1. **TMDB edge cases in production** — live happy-path catalogue endpoints are verified. Missing artwork, TMDB rate limiting, timeout, and upstream error states are covered by mocked tests and should also be spot-checked during manual post-deploy QA.
-2. **Real provider playback** — URL patterns and validation are tested, but actual iframe playback, ads, geo-restrictions, availability and terms/authorization were not tested in a live browser against real services. See docs/PROVIDERS.md.
+2. **Real provider playback** — URL patterns and validation are tested, and sandbox compatibility for each provider's movie embed was checked in Chromium. Full video playback, ads, geo-restrictions, availability and terms/authorization were not verified end-to-end. See docs/PROVIDERS.md.
 3. **Custom domains / end-to-end site over production domains** — `movietown.info`, `www.movietown.info`, and `api.movietown.info` are not yet routed to the new deployments. DNS changes are required (see docs/DEPLOYMENT.md); until then the production API is only reachable at workers.dev and the frontend built for `api.movietown.info` cannot load catalogue data on pages.dev.
 4. **Cross-origin cookie/CORS flow on real domains** — validated in unit tests with simulated origins and in production smoke on workers.dev (no Origin header); real `movietown.info` ↔ `api.movietown.info` behavior must be confirmed after DNS cutover.
 5. **Mobile responsiveness** — layouts use responsive Tailwind breakpoints and touch-friendly controls, but were not verified in real mobile browsers/DevTools.

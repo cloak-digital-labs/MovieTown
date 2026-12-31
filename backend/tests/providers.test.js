@@ -34,6 +34,7 @@ test('provider registry builds only exact documented embed URLs', () => {
     ['vidy', 'https://www.vidy.st/movie/550', 'https://www.vidy.st/tv/1399/1/2'],
     ['vidzee', 'https://vidzee.site/embed/movie/550', 'https://vidzee.site/embed/tv/1399/1/2'],
   ];
+  const unsandboxed = new Set(['vidnest', 'vidstuck', 'vidfast', 'vidlink', 'vidy', 'vidzee']);
   for (const [providerId, movieUrl, tvUrl] of cases) {
     const movie = resolvePlayback({ config, providerId, mediaType: 'movie', tmdbId: 550 });
     assert.equal(movie.error, undefined);
@@ -41,13 +42,48 @@ test('provider registry builds only exact documented embed URLs', () => {
     const tv = resolvePlayback({ config, providerId, mediaType: 'tv', tmdbId: 1399, season: 1, episode: 2 });
     assert.equal(tv.error, undefined);
     assert.equal(tv.playback.url, tvUrl);
-    assert.match(tv.playback.iframe.sandbox, /allow-scripts/);
+    if (unsandboxed.has(providerId)) {
+      assert.equal(tv.playback.iframe.sandbox, null, `${providerId} must omit the sandbox attribute`);
+    } else {
+      assert.match(tv.playback.iframe.sandbox, /allow-scripts/);
+    }
+    assert.match(tv.playback.iframe.allow, /autoplay/);
+    assert.match(tv.playback.iframe.allow, /fullscreen/);
     assert.equal(tv.playback.iframe.referrerPolicy, 'strict-origin-when-cross-origin');
   }
 
   const trailer = resolvePlayback({ config, providerId: 'youtube-trailer', mediaType: 'movie', tmdbId: 550, videoKey: 'dQw4w9WgXcQ' });
   assert.equal(trailer.playback.url, 'https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1');
   assert.ok(trailer.playback.url.startsWith('https://www.youtube.com/embed/'));
+  assert.equal(trailer.playback.iframe.sandbox, 'allow-scripts allow-same-origin allow-presentation allow-popups');
+});
+
+test('sandbox policy is applied per provider without leaking into sandboxed providers', () => {
+  const config = getConfig({ ENVIRONMENT: 'test' });
+  const expected = {
+    videasy: 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups',
+    vidsrc: 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups',
+    vidnest: null,
+    'youtube-trailer': 'allow-scripts allow-same-origin allow-presentation allow-popups',
+    cinesrc: 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups',
+    vidstuck: null,
+    vidfast: null,
+    vidlink: null,
+    vidy: null,
+    vidzee: null,
+  };
+  for (const provider of listProviders(config)) {
+    const context = provider.id === 'youtube-trailer'
+      ? { providerId: provider.id, mediaType: 'movie', tmdbId: 550, videoKey: 'dQw4w9WgXcQ' }
+      : { providerId: provider.id, mediaType: 'movie', tmdbId: 550 };
+    const resolved = resolvePlayback({ config, ...context });
+    assert.equal(resolved.error, undefined);
+    assert.equal(resolved.playback.iframe.sandbox, expected[provider.id], provider.id);
+    assert.equal(resolved.playback.iframe.referrerPolicy, 'strict-origin-when-cross-origin');
+    assert.ok(!resolved.playback.iframe.allow.includes('camera'));
+    assert.ok(!resolved.playback.iframe.allow.includes('microphone'));
+    assert.ok(!resolved.playback.iframe.allow.includes('geolocation'));
+  }
 });
 
 test('provider resolver rejects invalid identifiers, unknown providers and disabled providers', () => {

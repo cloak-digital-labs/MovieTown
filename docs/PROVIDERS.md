@@ -6,18 +6,20 @@ MovieTown's player layer is deliberately separate from TMDB metadata. Providers 
 
 Defined in `backend/src/embeds/provider-config.js` and wired to adapters in `backend/src/embeds/registry.js`. URLs are generated only by fixed server-side adapters; clients and admins never submit provider URLs.
 
-| Provider ID | Display name | Media | Host | URL pattern (movie / TV) | Default | Env flag |
-| --- | --- | --- | --- | --- | --- | --- |
-| `videasy` | Videasy | movie, tv | `player.videasy.org` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | enabled | `EMBED_VIDEASY_ENABLED` |
-| `vidsrc` | VidSrc | movie, tv | `vidsrc.mov` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}/{season}/{episode}` | enabled | `EMBED_VIDSRC_ENABLED` |
-| `vidnest` | VidNest | movie, tv | `vidnest.org` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | enabled | `EMBED_VIDNEST_ENABLED` |
-| `youtube-trailer` | Official Trailer (YouTube) | movie, tv (trailer only) | `www.youtube.com` | `/embed/{videoKey}` | enabled | `EMBED_YOUTUBE_TRAILER_ENABLED` |
-| `cinesrc` | CineSrc | movie, tv | `cinesrc.st` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}?s={season}&e={episode}` | enabled | `EMBED_CINESRC_ENABLED` |
-| `vidstuck` | VidStuck | movie, tv | `vidstuck.cc` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}/{season}/{episode}` | enabled | `EMBED_VIDSTUCK_ENABLED` |
-| `vidfast` | VidFast | movie, tv | `player.vidfast.vc` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | enabled | `EMBED_VIDFAST_ENABLED` |
-| `vidlink` | VidLink | movie, tv | `vidlink.pro` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | enabled | `EMBED_VIDLINK_ENABLED` |
-| `vidy` | Vidy | movie, tv | `www.vidy.st` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | enabled | `EMBED_VIDY_ENABLED` |
-| `vidzee` | Vidzee | movie, tv | `vidzee.site` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}/{season}/{episode}` | enabled | `EMBED_VIDZEE_ENABLED` |
+| Provider ID | Display name | Media | Host | URL pattern (movie / TV) | Iframe sandbox | Default | Env flag |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `videasy` | Videasy | movie, tv | `player.videasy.org` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | sandboxed | enabled | `EMBED_VIDEASY_ENABLED` |
+| `vidsrc` | VidSrc | movie, tv | `vidsrc.mov` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}/{season}/{episode}` | sandboxed | enabled | `EMBED_VIDSRC_ENABLED` |
+| `vidnest` | VidNest | movie, tv | `vidnest.org` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDNEST_ENABLED` |
+| `youtube-trailer` | Official Trailer (YouTube) | movie, tv (trailer only) | `www.youtube.com` | `/embed/{videoKey}` | sandboxed (narrow) | enabled | `EMBED_YOUTUBE_TRAILER_ENABLED` |
+| `cinesrc` | CineSrc | movie, tv | `cinesrc.st` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}?s={season}&e={episode}` | sandboxed | enabled | `EMBED_CINESRC_ENABLED` |
+| `vidstuck` | VidStuck | movie, tv | `vidstuck.cc` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDSTUCK_ENABLED` |
+| `vidfast` | VidFast | movie, tv | `player.vidfast.vc` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDFAST_ENABLED` |
+| `vidlink` | VidLink | movie, tv | `vidlink.pro` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDLINK_ENABLED` |
+| `vidy` | Vidy | movie, tv | `www.vidy.st` | `/movie/{tmdbId}` / `/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDY_ENABLED` |
+| `vidzee` | Vidzee | movie, tv | `vidzee.site` | `/embed/movie/{tmdbId}` / `/embed/tv/{tmdbId}/{season}/{episode}` | omitted* | enabled | `EMBED_VIDZEE_ENABLED` |
+
+\* These providers were verified to detect any iframe `sandbox` attribute and display an error (for example “Please Disable Sandbox” or “Sandbox Detected”) instead of the player, even when `allow-scripts` and `allow-forms` are present. Their server iframe policy returns `sandbox: null`, and `Player.jsx` omits the attribute only when it receives `null`.
 
 Notes on canonical hosts:
 
@@ -53,14 +55,15 @@ Admins can toggle any registered provider active or inactive from the Admin dash
 
 - The iframe is not created until the user clicks Play.
 - No automatic redirects or automatic fallback between servers. If a server errors or is unavailable, the UI shows an unavailable state with Retry and keeps the manual server selector available.
-- `sandbox`, `allow`, and `referrerPolicy` are returned by the server from provider config. Embed providers use `allow-scripts allow-same-origin allow-forms allow-presentation allow-popups`; YouTube uses a narrower set without forms/popups. All iframes also receive `allowFullScreen`.
+- `sandbox`, `allow`, and `referrerPolicy` are returned by the server from per-provider config. `videasy`, `vidsrc`, and `cinesrc` use `allow-scripts allow-same-origin allow-forms allow-presentation allow-popups`; YouTube uses a narrower set without forms/popups. The six providers marked `omitted*` above receive `sandbox: null` and the frontend omits the attribute. All iframes also receive `allowFullScreen`, a strict referrer policy, and only playback-related permissions in `allow`.
+- The unsandboxed exception is intentionally narrow and provider-specific: never remove the sandbox attribute globally or from a provider unless a browser check confirms it rejects sandboxed embeds. Those providers remain protected by the exact host allowlist, `frame-src` CSP, server-only URL generation, no proxying/downloading, click-to-load (no iframe before Play), and no automatic redirects or fallback. Re-test a provider's sandbox compatibility when its embed changes.
 - Switching server while a player is active is a manual user action and replaces the iframe source; switching episodes resets playback to the idle (press Play) state.
 - Only the selected provider's URL is resolved/loaded; other providers are not preloaded.
 
 ## Compliance and verification status
 
-**What was verified automatically:** host allowlist checking, URL construction for movie and TV patterns, ID/season/episode validation, disabled/unknown provider rejection, admin-only toggling and persistence, CSRF protection on the toggle route, and iframe attribute presence. These are covered by backend tests. Each provider URL pattern above was checked against the provider's published embed documentation and the allow-listed host was probed over HTTPS during implementation.
+**What was verified automatically:** host allowlist checking, URL construction for movie and TV patterns, ID/season/episode validation, disabled/unknown provider rejection, admin-only toggling and persistence, CSRF protection on the toggle route, and per-provider iframe sandbox/allow/referrer policy. These are covered by backend tests. Each provider URL pattern above was checked against the provider's published embed documentation and the allow-listed host was probed over HTTPS during implementation. Sandbox compatibility was also checked in Chromium for every provider's movie embed: `videasy`, `vidsrc`, `cinesrc`, and the YouTube embed load with the sandboxed policy, while `vidnest`, `vidstuck`, `vidfast`, `vidlink`, `vidy`, and `vidzee` reject a sandbox attribute and load when it is omitted.
 
-**What was NOT verified end-to-end in this environment:** real playback success, geo-availability, ad behaviour, actual streaming legality/authorization, or iframe compatibility in a live browser. MovieTown does not bypass DRM, authentication, paywalls, or access restrictions. Before enabling a provider publicly, the operator should review its current terms/authorization, confirm the domain/pattern still matches its documentation, and manually test playback for both movie and TV on desktop and mobile. Providers are independent: if authorization for a third-party service cannot be confirmed, toggle it inactive in the Admin dashboard or set its `EMBED_*_ENABLED=false` flag. The YouTube trailer provider remains an authorized fallback that does not claim full-title playback.
+**What was NOT verified end-to-end in this environment:** full video playback success, geo-availability, ad behaviour, or actual streaming legality/authorization. MovieTown does not bypass DRM, authentication, paywalls, or access restrictions. Before enabling a provider publicly, the operator should review its current terms/authorization, confirm the domain/pattern still matches its documentation, and manually test playback for both movie and TV on desktop and mobile. Providers are independent: if authorization for a third-party service cannot be confirmed, toggle it inactive in the Admin dashboard or set its `EMBED_*_ENABLED=false` flag. The YouTube trailer provider remains an authorized fallback that does not claim full-title playback.
 
 Keep `frontend/public/_headers` `frame-src` in sync with the allow-listed provider hosts when adding a new provider or changing a host.

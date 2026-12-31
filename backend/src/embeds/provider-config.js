@@ -2,9 +2,21 @@
 // requires an explicit adapter, an allow-listed hostname, and operator opt-in.
 // Provider URLs are never accepted from client input or admin requests.
 
-const EMBED_IFRAME = Object.freeze({
+const EMBED_ALLOW = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+
+const SANDBOXED_EMBED_IFRAME = Object.freeze({
   sandbox: 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups',
-  allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture',
+  allow: EMBED_ALLOW,
+  referrerPolicy: 'strict-origin-when-cross-origin',
+});
+
+// Some providers detect any sandbox attribute and refuse playback, even when
+// scripts/forms are explicitly allowed. Use this policy only for providers
+// verified to require an unsandboxed iframe; the host allowlist, CSP frame-src,
+// referrer policy and iframe permission allowlist still apply.
+const UNSANDBOXED_EMBED_IFRAME = Object.freeze({
+  sandbox: null,
+  allow: EMBED_ALLOW,
   referrerPolicy: 'strict-origin-when-cross-origin',
 });
 
@@ -25,7 +37,7 @@ export const PROVIDER_CONFIG = Object.freeze([
     mediaTypes: Object.freeze(['movie', 'tv']),
     allowedHosts: Object.freeze(['player.videasy.org']),
     description: 'TMDB-ID embed player. URL format verified against videasy.org documentation.',
-    iframe: EMBED_IFRAME,
+    iframe: SANDBOXED_EMBED_IFRAME,
   }),
   Object.freeze({
     id: 'vidsrc',
@@ -37,7 +49,7 @@ export const PROVIDER_CONFIG = Object.freeze([
     mediaTypes: Object.freeze(['movie', 'tv']),
     allowedHosts: Object.freeze(['vidsrc.mov']),
     description: 'TMDB-ID embed player. URL format verified against vidsrc.mov documentation.',
-    iframe: EMBED_IFRAME,
+    iframe: SANDBOXED_EMBED_IFRAME,
   }),
   Object.freeze({
     id: 'vidnest',
@@ -49,7 +61,7 @@ export const PROVIDER_CONFIG = Object.freeze([
     mediaTypes: Object.freeze(['movie', 'tv']),
     allowedHosts: Object.freeze(['vidnest.org']),
     description: 'TMDB-ID embed player. URL format verified against vidnest.org documentation.',
-    iframe: EMBED_IFRAME,
+    iframe: UNSANDBOXED_EMBED_IFRAME,
   }),
   Object.freeze({
     id: 'youtube-trailer',
@@ -74,7 +86,7 @@ export const PROVIDER_CONFIG = Object.freeze([
     mediaTypes: Object.freeze(['movie', 'tv']),
     allowedHosts: Object.freeze(['cinesrc.st']),
     description: 'TMDB-ID embed player. URL format verified against cinesrc.st/docs.',
-    iframe: EMBED_IFRAME,
+    iframe: SANDBOXED_EMBED_IFRAME,
   }),
   Object.freeze({
     id: 'vidstuck',
@@ -86,7 +98,7 @@ export const PROVIDER_CONFIG = Object.freeze([
     mediaTypes: Object.freeze(['movie', 'tv']),
     allowedHosts: Object.freeze(['vidstuck.cc']),
     description: 'TMDB-ID embed player. URL format verified against vidstuck.cc/documentation.',
-    iframe: EMBED_IFRAME,
+    iframe: UNSANDBOXED_EMBED_IFRAME,
   }),
   Object.freeze({
     id: 'vidfast',
@@ -98,7 +110,7 @@ export const PROVIDER_CONFIG = Object.freeze([
     mediaTypes: Object.freeze(['movie', 'tv']),
     allowedHosts: Object.freeze(['player.vidfast.vc']),
     description: 'TMDB-ID embed player at the documented player.vidfast.vc origin (docs.vidfast.vc).',
-    iframe: EMBED_IFRAME,
+    iframe: UNSANDBOXED_EMBED_IFRAME,
   }),
   Object.freeze({
     id: 'vidlink',
@@ -110,7 +122,7 @@ export const PROVIDER_CONFIG = Object.freeze([
     mediaTypes: Object.freeze(['movie', 'tv']),
     allowedHosts: Object.freeze(['vidlink.pro']),
     description: 'TMDB-ID embed player. URL format verified against vidlink.pro documentation.',
-    iframe: EMBED_IFRAME,
+    iframe: UNSANDBOXED_EMBED_IFRAME,
   }),
   Object.freeze({
     id: 'vidy',
@@ -122,7 +134,7 @@ export const PROVIDER_CONFIG = Object.freeze([
     mediaTypes: Object.freeze(['movie', 'tv']),
     allowedHosts: Object.freeze(['www.vidy.st']),
     description: 'TMDB-ID embed player at the canonical www.vidy.st host (vidy.st redirects there).',
-    iframe: EMBED_IFRAME,
+    iframe: UNSANDBOXED_EMBED_IFRAME,
   }),
   Object.freeze({
     id: 'vidzee',
@@ -134,7 +146,7 @@ export const PROVIDER_CONFIG = Object.freeze([
     mediaTypes: Object.freeze(['movie', 'tv']),
     allowedHosts: Object.freeze(['vidzee.site']),
     description: 'TMDB-ID embed player. URL format verified against vidzee.site API documentation.',
-    iframe: EMBED_IFRAME,
+    iframe: UNSANDBOXED_EMBED_IFRAME,
   }),
 ]);
 

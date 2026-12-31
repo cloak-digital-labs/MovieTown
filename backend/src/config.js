@@ -1,0 +1,81 @@
+import { PROVIDER_BY_ID } from './embeds/provider-config.js';
+import { readProviderOverrides } from './embeds/state.js';
+
+const DEFAULT_DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+];
+
+function parseBoolean(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  return !['false', '0', 'no', 'off'].includes(String(value).trim().toLowerCase());
+}
+
+function parsePositiveInt(value, fallback, max = Number.MAX_SAFE_INTEGER) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
+  return Math.min(Math.floor(parsed), max);
+}
+
+/**
+ * Normalises Worker environment bindings into one plain config object.
+ * Secrets stay server-side and are never serialised to clients.
+ */
+export function getConfig(env = {}, providerOverrides = {}) {
+  const environment = env.ENVIRONMENT || 'development';
+  const isProduction = environment === 'production';
+  const appOrigin = String(env.APP_URL || 'http://localhost:5173').replace(/\/+$/, '');
+  const configuredOrigins = String(env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  const allowedOrigins = configuredOrigins.length
+    ? configuredOrigins
+    : isProduction
+      ? [appOrigin]
+      : [...new Set([appOrigin, ...DEFAULT_DEV_ORIGINS])];
+
+  const providerFlags = {
+    videasy: parseBoolean(env.EMBED_VIDEASY_ENABLED, true),
+    vidsrc: parseBoolean(env.EMBED_VIDSRC_ENABLED, true),
+    vidnest: parseBoolean(env.EMBED_VIDNEST_ENABLED, true),
+    'youtube-trailer': parseBoolean(env.EMBED_YOUTUBE_TRAILER_ENABLED, true),
+    cinesrc: parseBoolean(env.EMBED_CINESRC_ENABLED, true),
+    vidstuck: parseBoolean(env.EMBED_VIDSTUCK_ENABLED, true),
+    vidfast: parseBoolean(env.EMBED_VIDFAST_ENABLED, true),
+    vidlink: parseBoolean(env.EMBED_VIDLINK_ENABLED, true),
+    vidy: parseBoolean(env.EMBED_VIDY_ENABLED, true),
+    vidzee: parseBoolean(env.EMBED_VIDZEE_ENABLED, true),
+  };
+  for (const [providerId, enabled] of Object.entries(providerOverrides || {})) {
+    if (PROVIDER_BY_ID.has(providerId) && typeof enabled === 'boolean') providerFlags[providerId] = enabled;
+  }
+
+  return {
+    environment,
+    isProduction,
+    appOrigin,
+    allowedOrigins,
+    tmdbToken: env.TMDB_READ_ACCESS_TOKEN || '',
+    tmdbApiKey: env.TMDB_API_KEY || '',
+    tmdbLanguage: env.TMDB_LANGUAGE || 'en-US',
+    tmdbRegion: env.TMDB_REGION || 'IN',
+    tmdbTimeoutMs: parsePositiveInt(env.TMDB_TIMEOUT_MS, 8000, 25000),
+    sessionTtlMs: parsePositiveInt(env.SESSION_TTL_SECONDS, 604800, 2592000) * 1000,
+    csrfTtlSeconds: 86400,
+    rateLimitWindowMs: parsePositiveInt(env.RATE_LIMIT_WINDOW_SECONDS, 900, 3600) * 1000,
+    rateLimitMaxLogin: parsePositiveInt(env.RATE_LIMIT_MAX_LOGIN, 10, 1000),
+    rateLimitMaxRegister: parsePositiveInt(env.RATE_LIMIT_MAX_REGISTER, 5, 1000),
+    providerFlags,
+  };
+}
+
+/**
+ * Request-time config that merges durable admin provider toggles over the
+ * environment defaults. Used only by provider/admin-provider routes.
+ */
+export async function getRuntimeConfig(env = {}) {
+  const overrides = await readProviderOverrides(env);
+  return getConfig(env, overrides);
+}

@@ -1,0 +1,58 @@
+name = "movietown-api"
+main = "src/index.js"
+compatibility_date = "2025-07-18"
+compatibility_flags = ["nodejs_compat"]
+
+# Production Worker configuration. Do not apply remote migrations or deploy
+# without explicit approval. See docs/DEPLOYMENT.md.
+# Cloudflare zone movietown.info is Active.
+routes = [
+  { pattern = "api.movietown.info", custom_domain = true },
+]
+workers_dev = false
+
+[vars]
+ENVIRONMENT = "production"
+APP_URL = "https://movietown.info"
+ALLOWED_ORIGINS = "https://movietown.info,https://www.movietown.info"
+TMDB_LANGUAGE = "en-US"
+TMDB_REGION = "IN"
+
+# Create the D1 database first (see docs/DEPLOYMENT.md) and replace this id.
+[[d1_databases]]
+binding = "DB"
+database_name = "movietown-db"
+database_id = "c6d3311d-667b-4a11-8a64-f9baf8ac7c39"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "PROVIDER_STATE"
+id = "623dab87f77e4d548b36b7d8b58877ad"
+
+# Secrets (never commit):
+#   wrangler secret put TMDB_READ_ACCESS_TOKEN
+#   wrangler secret put TMDB_API_KEY
+#   wrangler secret put EMBED_VIDEASY_ENABLED   (optional, "true"/"false")
+#   wrangler secret put EMBED_VIDSRC_ENABLED
+#   wrangler secret put EMBED_VIDNEST_ENABLED
+#   wrangler secret put EMBED_YOUTUBE_TRAILER_ENABLED
+#   wrangler secret put EMBED_CINESRC_ENABLED
+#   wrangler secret put EMBED_VIDSTUCK_ENABLED
+#   wrangler secret put EMBED_VIDFAST_ENABLED
+#   wrangler secret put EMBED_VIDLINK_ENABLED
+#   wrangler secret put EMBED_VIDY_ENABLED
+#   wrangler secret put EMBED_VIDZEE_ENABLED
+#
+# Durable admin provider toggles use an optional KV namespace. Create it once
+# and paste the returned id here, then redeploy:
+#   wrangler kv namespace create PROVIDER_STATE
+# [[kv_namespaces]]
+# binding = "PROVIDER_STATE"
+# id = "<KV_NAMESPACE_ID>"
+# Without this binding, admin toggles still work locally/per-isolate but are
+# not shared across Worker isolates.
+
+[observability.logs]
+enabled = false
+invocation_logs = true
+

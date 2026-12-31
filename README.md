@@ -1,174 +1,145 @@
 # MovieTown
 
-MovieTown is a complete movie and TV discovery application with a cinematic black-and-red interface, automatic TMDB metadata, PostgreSQL-backed accounts and viewing data, an authorized embed player, and a role-based admin dashboard.
+MovieTown is a lightweight, production-oriented movie and TV discovery platform built for Cloudflare's free tier. It uses TMDB for metadata and images, Cloudflare D1 for user-owned data, and a modular TMDB-ID embed provider layer for playback.
+
+> MovieTown does not host, download, proxy, or stream video files. Playback is rendered in a third-party provider's iframe only after the user explicitly presses play. See [docs/PROVIDERS.md](docs/PROVIDERS.md) for verification status and caveats.
 
 ## Stack
 
-- **Frontend:** React 18, Vite, Tailwind CSS, React Router, lazy-loaded routes
-- **API:** Hono on Node.js, with the same app exported for Cloudflare Workers
-- **Database:** PostgreSQL + Prisma ORM and migrations
-- **Workers database path:** Prisma PostgreSQL driver adapter (`@prisma/adapter-pg`) with `nodejs_compat` and request-scoped clients
-- **Metadata:** TMDB API, server-side only, with in-memory TTL caching
-- **Deployment:** Cloudflare Pages for the React app and Cloudflare Workers for the API
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, Vite, JavaScript/JSX, React Router, Tailwind CSS, Lucide React, native Fetch API |
+| Backend | Cloudflare Workers, Hono, JavaScript ES Modules, Zod |
+| Database | Cloudflare D1 (SQLite), prepared statements, migrations, indexes |
+| Hosting | Cloudflare Pages (static frontend), Cloudflare Workers (API), Cloudflare D1 |
+| Metadata | TMDB API (server-side only), direct `image.tmdb.org` image URLs |
+| Domain plan | `movietown.info` (frontend), `api.movietown.info` (API) |
+
+## Repository structure
+
+```text
+MovieTown/
+├── frontend/        React 19 + Vite app (independently buildable/deployable)
+│   ├── public/      SPA redirects, security headers, robots.txt
+│   └── src/
+│       ├── components/
+│       ├── features/player/   Player, ServerSelector, EpisodeSelector, playerService
+│       ├── lib/               API client, auth context, hooks, formatting, SEO
+│       └── pages/             Lazy-loaded route pages
+├── backend/         Hono API Worker + D1 migrations + tests
+│   ├── migrations/  0001_init.sql (users, sessions, watchlist, watch_history)
+│   ├── scripts/     Controlled admin promotion CLI
+│   ├── src/
+│   │   ├── embeds/  providers/, registry.js, validation.js, provider-config.js
+│   │   ├── app.js   Routes and middleware
+│   │   ├── tmdb.js  TMDB integration and normalisation
+│   │   ├── cache.js Edge + memory cache helper
+│   │   └── security.js
+│   └── tests/       node:test integration/unit tests
+├── docs/            Architecture, API, caching, security, providers, deployment, testing
+└── README.md
+```
+
+Frontend and backend have their own `package.json`, lockfile, environment files, and deployment commands. Secrets are never prefixed with `VITE_` and are never shipped to the browser.
 
 ## Quick start (local)
 
-Requirements: Node.js 20+, npm, and PostgreSQL 14+.
+Requirements: Node.js 20+ (Node 22+ recommended for `node:sqlite` in backend tests) and npm. No local PostgreSQL is needed — D1 runs locally through Wrangler.
+
+### 1. Backend API Worker
 
 ```bash
+cd backend
 npm install
-cp .env.example .env
-# Edit .env with your own DATABASE_URL, ADMIN_EMAIL and ADMIN_PASSWORD.
-# Optionally set VIEWER_EMAIL and VIEWER_PASSWORD for a local viewer.
-set -a; source ./.env; set +a
-createdb -U postgres movietown
-npm run setup
-npm run dev
+cp .dev.vars.example .dev.vars
+# Edit backend/.dev.vars and set TMDB_API_KEY or TMDB_READ_ACCESS_TOKEN
+npm run db:migrate:local     # applies migrations to the LOCAL D1 database only
+npm run dev                  # http://localhost:8787
 ```
 
-`npm run setup` generates Prisma Client, pushes the schema for local development, and seeds local demo accounts and authorized sample embed sources. For a migration-based workflow, use `npm run db:migrate` instead of `db:push`.
+Local D1 data is stored under `backend/.wrangler/state`. `db:migrate:remote` is a separate, explicit command and is never invoked by local scripts or tests.
 
-Open **http://127.0.0.1:5173**. Vite proxies `/api` to the Node API on port 3000.
-
-### Initial accounts
-
-Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` in `.env` before running `npm run setup`. Optionally set `VIEWER_EMAIL` and `VIEWER_PASSWORD` to create a local viewer account. The seed script reads these values from the environment and does not print passwords or embed credentials in source control.
-
-### Production-style local build
+### 2. Frontend
 
 ```bash
-npm run build
-npm start
-# Open http://127.0.0.1:3000
+cd frontend
+npm install
+npm run dev                  # http://localhost:5173, /api proxied to localhost:8787
+```
+
+If TMDB credentials are missing, the API returns a clear `TMDB_NOT_CONFIGURED` error and the UI shows a setup message instead of inventing catalogue data.
+
+### Tests and build checks
+
+```bash
+cd backend && npm test      # 27 tests pass (as recorded in docs/TESTING.md)
+cd frontend && npm run build
 ```
 
 ## Environment variables
 
-Copy `.env.example` to `.env`. Secrets must never be prefixed with `VITE_`; they are read only by the server.
+### Backend (`backend/.dev.vars` locally, Worker secrets/vars in production)
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string. Use a pooled/TLS URL for direct Worker connections; a `HYPERDRIVE` binding is also supported. |
-| `TMDB_API_KEY` | TMDB v3 API key, server-side only. |
-| `TMDB_READ_ACCESS_TOKEN` | Alternative TMDB v4 read token; takes precedence for Authorization header use. |
+| `TMDB_API_KEY` / `TMDB_READ_ACCESS_TOKEN` | TMDB v3 API key or v4 read token (server-only). One is required. |
 | `TMDB_LANGUAGE` | Metadata locale, default `en-US`. |
-| `APP_URL` | Public frontend origin used in canonical sitemap/robots URLs. |
-| `RESEND_API_KEY` | Optional Resend API key for password-reset email. |
-| `EMAIL_FROM` | Verified sender identity for reset email. |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Required initial super administrator credentials. |
-| `VIEWER_EMAIL`, `VIEWER_PASSWORD` | Optional local viewer account. |
-| `ALLOWED_EMBED_HOSTS` | Comma-separated authorized HTTPS embed host allowlist. |
-| `RATE_LIMIT_MAX` | Login attempts allowed per IP per 15 minutes (default 20). |
-| `PORT` | Local Node API port (default 3000). |
+| `TMDB_REGION` | Watch-region for OTT discover filters, default `IN`. |
+| `TMDB_TIMEOUT_MS` | Upstream TMDB timeout in ms, default `8000`. |
+| `APP_URL` | Public frontend origin. |
+| `ALLOWED_ORIGINS` | Comma-separated CORS/CSRF-allowed frontend origins. |
+| `ENVIRONMENT` | `development` or `production` (enables `Secure` cookies/HSTS in production). |
+| `SESSION_TTL_SECONDS` | Session lifetime, default 7 days (max 30 days). |
+| `RATE_LIMIT_WINDOW_SECONDS`, `RATE_LIMIT_MAX_LOGIN`, `RATE_LIMIT_MAX_REGISTER` | Isolate-local rate limiting tuning. |
+| `EMBED_VIDEASY_ENABLED`, `EMBED_VIDSRC_ENABLED`, `EMBED_VIDNEST_ENABLED`, `EMBED_YOUTUBE_TRAILER_ENABLED`, `EMBED_CINESRC_ENABLED`, `EMBED_VIDSTUCK_ENABLED`, `EMBED_VIDFAST_ENABLED`, `EMBED_VIDLINK_ENABLED`, `EMBED_VIDY_ENABLED`, `EMBED_VIDZEE_ENABLED` | Independent provider switches (`true`/`false`). Admins can also toggle existing providers active/inactive at runtime from the dashboard (stored in optional KV binding `PROVIDER_STATE`). |
 
-If TMDB credentials are absent, the app uses a clearly labelled **demo catalog** with local SVG artwork so every page and test remains usable. Add TMDB credentials and restart to enable automatic live metadata. TMDB supplies metadata and images, not streaming video files.
+### Frontend (`frontend/.env`)
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_BASE_URL` | Optional API base URL. Leave empty locally (Vite proxy). Production: `https://api.movietown.info/api`. |
 
 ## Features
 
-- Responsive dark cinematic homepage with hero, trending, popular, latest, top-rated, TV, continue-watching, recommendations and genre rails.
-- Movie/TV browse pages, genre directory, advanced search, filters, pagination and skeleton loading.
-- Title details with backdrop, poster, ratings, credits, runtime, age rating, similar titles and expandable TV seasons/episodes.
-- Email/password registration and login, guest browsing, forgot-password OTP, database-backed sessions and role-based access.
-- Watchlist, watch history, recently viewed, continue watching, profile editing, favorite genres, generated avatars and password changes.
-- Authorized player source switching, direct-video and iframe support, loading/error states, fullscreen and persisted direct-video progress.
-- Admin analytics, user growth/activity charts, popular content, embed-source management, user role/delete controls and contact-message inbox.
-- English, Hindi and Punjabi interface translations through a centralized dictionary. The interface language selector does not change catalog content.
-- About, Contact, FAQ, Terms, Privacy, custom 403/404/500 pages and a runtime error boundary.
-- Dynamic document metadata, Open Graph tags, JSON-LD, XML sitemap, robots.txt, lazy images and route-level code splitting.
+- Cinematic black/charcoal/red responsive UI with a large trending hero, manual hero pager, genre chips and horizontal rails.
+- Home rails: trending movies and TV, Punjabi, Bollywood, Hollywood and South Indian movies, popular/top-rated/upcoming/now-playing movies, popular/top-rated TV, and OTT discover filters (Netflix, Prime Video, Disney+ Hotstar, ZEE5 for India).
+- Browse pages for movies and TV with genre, language, year, sort and OTT provider filters, pagination and loading skeletons.
+- Search page + navbar search with debounced suggestions.
+- Movie/TV detail pages with backdrop, poster, metadata, certification, cast, seasons/episodes accordion, recommendations and similar titles.
+- Watch pages with movie playback or TV season/episode selection. Provider iframe loads only after pressing Play; manual server selector; no automatic provider redirects; clear unavailable state.
+- Email/password registration and login, HTTP-only session cookies, CSRF protection, session revocation, profile updates and password changes.
+- Watchlist, watch history and continue-watching persisted in D1 per user.
+- Admin dashboard (stats, user list, provider status with active/inactive toggles). Admins can only toggle existing providers; provider definitions/URLs are fixed server-side and the role can only be granted via a controlled server-side CLI.
+- Lazy-loaded routes plus lazy-loaded watch-page player and episode picker, hover/focus route prefetching, responsive TMDB `srcSet` artwork with lazy loading and broken-image fallbacks, React/Router vendor chunk splitting, CSS-only micro-interactions honoring `prefers-reduced-motion`, route error boundary and dynamic titles/meta tags.
 
-The advanced search includes the requested original-language field. There are no user reviews, comments, age-rating filters, advertisements or payment systems.
+## Authentication and admin roles
 
-## Authentication and security
-
-- Passwords use PBKDF2-SHA256 with 210,000 iterations and a unique salt through Web Crypto.
-- Session tokens are random, stored only as SHA-256 hashes in PostgreSQL, and sent in HTTP-only, SameSite=Lax cookies. Cookies are `Secure` in production.
-- A double-submit CSRF cookie/header is required for every mutating API request.
-- Login attempts are rate-limited. The default limiter is process/isolate-local; use Cloudflare KV or a Durable Object if you need a shared limiter across many isolates.
-- Zod validates request bodies. Admin routes enforce `ADMIN` or `SUPER_ADMIN`; user deletion, role changes and source deletion require `SUPER_ADMIN`.
-- Embed URLs must use HTTPS and an authorized host allowlist. Only add sources you have permission to use; MovieTown does not scrape or bypass third-party restrictions.
-- The seeded player sources are open-license Blender Foundation videos or a locally hosted MDN CC0 sample clip for demonstration. They are not copyrighted movie streams. Replace them with licensed sources through **Admin → Embed sources**.
-
-## Database and migrations
-
-The schema is in `prisma/schema.prisma`; the initial migration is in `prisma/migrations/20261230000000_init`.
+- Passwords are hashed with PBKDF2-SHA256 (100,000 iterations — the Cloudflare Workers Web Crypto maximum — with unique salt).
+- Sessions use random 256-bit tokens stored only as SHA-256 hashes in D1, delivered in `HttpOnly`, `SameSite=Lax`, `Secure` (production) cookies.
+- State-changing requests require a double-submit CSRF token (`GET /api/auth/csrf` + `X-CSRF-Token`) and, when present, an allow-listed `Origin`.
+- Public registration always creates a `user`; the Zod schema is strict and rejects extra fields such as `role`.
+- Promote an existing account to admin using the controlled CLI (local by default, explicit `--remote` for production):
 
 ```bash
-# Local development
-npm run db:push
-
-# Production / CI
-DATABASE_URL="your-production-url" npm run db:migrate
+cd backend
+npm run admin:promote -- user@example.com --local
+npm run admin:promote -- user@example.com --remote   # asks for explicit flag; warns before running
 ```
 
-Prisma models cover users, sessions, password resets, watchlist items, view history, playback progress, embed sources and contact messages. Deleting a user cascades to their private data.
+## Playback providers
 
-## Tests
+Providers live in `backend/src/embeds/` and are independently configurable: Videasy, VidSrc, VidNest, YouTube Trailer, CineSrc, VidStuck, VidFast, VidLink, Vidy and Vidzee. Only providers that are both `verified` and enabled are listed by `/api/providers` and can be resolved. URLs are built by fixed adapters, validated against exact hostname allowlists (`https` only, no ports/credentials), and never accepted from clients or admins. Admins can only switch existing providers active/inactive; see [docs/PROVIDERS.md](docs/PROVIDERS.md) for hosts, URL patterns, runtime toggle persistence and compliance caveats.
 
-```bash
-# Set DATABASE_URL to a disposable local test database first.
-npm test
-```
+## Documentation
 
-The integration suite generates its own test-only account credentials at runtime; no account passwords are stored in the test file. uses the real local PostgreSQL database and covers registration, login, CSRF rejection, session lookup, password reset, watchlist, playback progress, history, contact messages, admin permissions, embed-source management and deletion. A separate mocked TMDB test verifies details, search, credits, certification, similar titles, trailers and season/episode normalization without requiring a live API key.
+- [Architecture](docs/ARCHITECTURE.md)
+- [API reference](docs/API.md)
+- [Caching strategy](docs/CACHING.md)
+- [Security](docs/SECURITY.md)
+- [Playback providers](docs/PROVIDERS.md)
+- [Deployment, checklist and rollback](docs/DEPLOYMENT.md)
+- [Testing evidence and remaining unverified items](docs/TESTING.md)
 
-The Workers entry point was also smoke-tested with `wrangler dev --local`, including real PostgreSQL queries, login, session lookup and watchlist writes.
-
-## Cloudflare deployment
-
-### 1. Prepare PostgreSQL
-
-Use a hosted PostgreSQL provider with TLS and a transaction pooler, or put Hyperdrive in front of it. A database on your laptop is not reachable from Cloudflare. Apply migrations from your deployment machine:
-
-```bash
-DATABASE_URL="postgresql://user:password@host:5432/database?sslmode=require" npx prisma migrate deploy
-```
-
-### 2. Deploy the API Worker
-
-Update `wrangler.toml` with your Worker name and compatibility date. Set `APP_URL` to the public Pages origin (the current production default is `https://movietown.pages.dev`; use your custom domain if applicable), then authenticate and set secrets:
-
-```bash
-npx wrangler login
-npx wrangler secret put DATABASE_URL  # omit when using the HYPERDRIVE binding
-npx wrangler secret put TMDB_API_KEY       # or TMDB_READ_ACCESS_TOKEN
-npx wrangler secret put RESEND_API_KEY     # optional, for production email
-npx wrangler deploy
-```
-
-The Worker uses `nodejs_compat` and creates a Prisma client per request for TCP safety. Configure either the `HYPERDRIVE` binding or `DATABASE_URL`; direct database connections must allow Cloudflare's network and TLS. Do not commit `.dev.vars` or production credentials.
-
-`ADMIN_EMAIL` and `ADMIN_PASSWORD` are consumed by the one-time Node seed command, not by the Worker. A Worker secret with either name does not create or promote an administrator. If production needs its initial super admin, run the seed from a controlled environment with the intended database and credentials after reviewing its embed-source upserts and legacy sample cleanup. An existing account is promoted only when the configured password verifies against that account; the seed never changes its password.
-
-For local Worker development, create `.dev.vars` from `.env.example` and run:
-
-```bash
-npx wrangler dev --local --port 8787
-```
-
-### 3. Deploy the Pages frontend
-
-```bash
-npm run build
-npx wrangler pages project create movietown   # once, if needed
-npx wrangler pages deploy dist --project-name movietown
-npx wrangler pages secret put API_ORIGIN --project-name movietown
-# Enter the deployed Worker URL, for example https://movietown-api.your-subdomain.workers.dev
-```
-
-`functions/[[path]].js` proxies same-origin `/api`, `/sitemap.xml` and `/robots.txt` requests to that Worker. `public/_redirects` provides the SPA fallback. Set the Pages project's production environment variable `APP_URL` to the final custom domain if you use one, and update the Worker's `APP_URL` to match.
-
-For GitHub, push this directory to a new repository and connect it to Cloudflare Pages for automatic builds. Keep all secret values in Cloudflare/GitHub Actions secrets rather than source control.
-
-## Project structure
-
-```text
-src/                 React pages, components, translations and API client
-server/              Hono routes, auth, TMDB adapter, database and tests
-prisma/              Schema and SQL migrations
-public/              Local artwork, favicon, robots and SPA redirects
-functions/           Cloudflare Pages same-origin API proxy
-worker.js            Cloudflare Workers entry point
-wrangler.toml        Worker configuration
-```
+## Attribution
 
 Movie metadata and images are provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.

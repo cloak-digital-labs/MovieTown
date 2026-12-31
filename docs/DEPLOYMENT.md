@@ -1,0 +1,158 @@
+# Deployment, checklist, and rollback
+
+> **Production state (2026-12-30).** Existing production resources were created and deployed in an earlier explicitly approved step; the latest frontend optimization pass did **not** deploy, migrate or modify them. Commands below change Cloudflare resources only when run deliberately with approval.
+
+Target production architecture:
+
+- Frontend: Cloudflare Pages project at `https://movietown.info`
+- API: Cloudflare Worker at `https://api.movietown.info`
+- Database: Cloudflare D1 named `movietown-db` (bound as `DB` in the Worker)
+- DNS: Cloudflare DNS for `movietown.info`
+- Metadata: TMDB API credentials stored only as Worker secrets
+
+## One-time setup
+
+### 1. Authenticate and create production resources (requires approval)
+
+```bash
+cd backend
+npx wrangler login
+npx wrangler d1 create movietown-db
+```
+
+The `database_id` for the existing `movietown-db` is already recorded in `backend/wrangler.toml`; create a new database only when setting up a separate environment. The Worker custom-domain route is currently commented out in `wrangler.toml` because `movietown.info` still uses external DNS (not an active Cloudflare zone), so the Worker deploys on `workers.dev` with `workers_dev = true`. After moving the zone/nameservers into Cloudflare, uncomment the `routes` entry for `api.movietown.info` and redeploy.
+
+### 2. Set production secrets and vars
+
+`backend/wrangler.toml` `[vars]` already sets `ENVIRONMENT=production`, `APP_URL=https://movietown.info`, `ALLOWED_ORIGINS=https://movietown.info,https://www.movietown.info`, language/region. Verify these match the final domains.
+
+```bash
+npx wrangler secret put TMDB_READ_ACCESS_TOKEN   # or TMDB_API_KEY
+# optional provider switches (set to "false" to disable)
+npx wrangler secret put EMBED_VIDEASY_ENABLED
+npx wrangler secret put EMBED_VIDSRC_ENABLED
+npx wrangler secret put EMBED_VIDNEST_ENABLED
+npx wrangler secret put EMBED_YOUTUBE_TRAILER_ENABLED
+npx wrangler secret put EMBED_CINESRC_ENABLED
+npx wrangler secret put EMBED_VIDSTUCK_ENABLED
+npx wrangler secret put EMBED_VIDFAST_ENABLED
+npx wrangler secret put EMBED_VIDLINK_ENABLED
+npx wrangler secret put EMBED_VIDY_ENABLED
+npx wrangler secret put EMBED_VIDZEE_ENABLED
+
+# optional: durable admin provider toggles (KV, outside D1's four-table schema)
+npx wrangler kv namespace create PROVIDER_STATE
+# then uncomment [[kv_namespaces]] in wrangler.toml with binding "PROVIDER_STATE" and the returned id
+```
+
+Never commit `.dev.vars`, `.env`, API keys, or tokens.
+
+### 3. Apply production D1 migrations deliberately
+
+Keep local and production separate:
+
+- Local: `npm run db:migrate:local` → `wrangler d1 migrations apply DB --local` (used only for local `.wrangler` state).
+- Production: `npm run db:migrate:remote` → `wrangler d1 migrations apply DB --remote` (explicit, requires approval).
+
+Before applying, confirm the target with `npx wrangler d1 migrations list DB --remote` and make sure `database_id` is the production database, not a test database. Apply `0001_init.sql` once for initial setup. Never run destructive SQL (`DROP`, `DELETE`, table rebuilds) without explicit approval and a verified backup/export.
+
+### 4. Deploy the API Worker
+
+```bash
+cd backend
+npm test                 # run before deploy
+npx wrangler deploy      # requires approval
+```
+
+Verify `https://api.movietown.info/api/health` returns `{"status":"ok","database":"ok","tmdb":"configured"}` and HTTPS certificate is active.
+
+### 5. Configure and deploy the Pages frontend
+
+Build with the production API URL:
+
+```bash
+cd frontend
+# create .env.production or set in Pages build env:
+# VITE_API_BASE_URL=https://api.movietown.info/api
+npm run build            # outputs frontend/dist
+npx wrangler pages project create movietown   # once, requires approval
+npx wrangler pages deploy dist --project-name movietown
+```
+
+For Git integration, configure Pages:
+
+- Root directory: `frontend`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment variable: `VITE_API_BASE_URL=https://api.movietown.info/api`
+
+Attach the custom domain `movietown.info` (and optionally `www.movietown.info`) to the Pages project; Cloudflare DNS will be created automatically. Verify HTTPS.
+
+Vite emits root-relative `/assets/...` URLs, so deploy `frontend/dist` at the site root. `frontend/public/_redirects` (`/* /index.html 200`) provides the SPA deep-link fallback and `frontend/public/_headers` carries CSP/security headers; both are copied into `dist` by the build. If the API origin differs, update `frontend/public/_headers` `connect-src` (currently allows `'self' https://api.movietown.info`) and add provider hosts if a new verified provider is added.
+
+### 6. Create the first administrator
+
+Public registration always creates a normal `user`. Register the account normally, then promote through the controlled CLI with explicit `--remote` and approval:
+
+```bash
+cd backend
+npm run admin:promote -- owner@example.com --remote
+```
+
+The script targets the `DB` binding and waits 3 seconds with a warning before running remote SQL. For local testing use `--local` (default).
+
+## Production environment checklist
+
+- [ ] Domain `movietown.info` is active in Cloudflare DNS; `api.movietown.info` resolves to Worker with valid HTTPS certificate.
+- [ ] `backend/wrangler.toml` has real D1 `database_id` and no placeholder.
+- [ ] Worker secrets set: TMDB credential, optionally provider flags.
+- [ ] `ENVIRONMENT=production`, `APP_URL`, `ALLOWED_ORIGINS` match production domains.
+- [ ] Production migrations applied deliberately and checked with `wrangler d1 migrations list DB --remote`.
+- [ ] `/api/health` returns 200 with `database: ok`, `tmdb: configured`.
+- [ ] Frontend built with `VITE_API_BASE_URL=https://api.movietown.info/api`; Pages env var set.
+- [ ] `_redirects` SPA fallback works on deep link refresh (`/title/movie/550`).
+- [ ] `_headers` CSP allows API, TMDB images, and enabled provider iframes; no console CSP violations.
+- [ ] CORS: `Origin: https://movietown.info` gets `Access-Control-Allow-Origin` + credentials; unknown origin does not.
+- [ ] Cookies in production include `Secure; HttpOnly; SameSite=Lax` and work across `movietown.info` → `api.movietown.info` (same registrable domain).
+- [ ] CSRF flow works (register, login, watchlist add/remove, history).
+- [ ] Admin promotion works and admin dashboard is forbidden to normal users.
+- [ ] Register, login, watchlist, history, continue watching manually verified on desktop and mobile widths.
+- [ ] TMDB images load directly from `image.tmdb.org`; missing artwork falls back gracefully.
+- [ ] Player iframe loads only after pressing Play; manual server switching works; unavailable state displays on blocked/failed providers.
+- [ ] Only providers with reviewed authorization are enabled (`EMBED_*_ENABLED`), and docs/PROVIDERS.md caveat is acknowledged.
+- [ ] Cloudflare dashboard resource usage (Workers requests, D1 reads/writes, bandwidth) reviewed against free-tier limits; logging/analytics left minimal.
+
+## Monitoring and free-tier notes
+
+- `GET /api/health` is a lightweight D1 check + config status; use an external uptime check sparingly.
+- Wrangler observability is disabled by default in `wrangler.toml` to avoid unnecessary logs; enable temporarily for debugging if needed.
+- Cloudflare Web Analytics is not included (avoids extra scripts/requests). Use Cloudflare dashboard metrics or limited logs.
+- Worker free plan subrequest limits: `/api/catalog/home` issues parallel TMDB calls on a cold cache (~20 requests max: 8 lists + 7 regional discover + 2 genres + 4 OTT) and is then cached, staying below typical free-tier subrequest limits. Warm cache requests do not call TMDB.
+- No cron triggers, queues, Durable Objects, paid image transformations, or stream proxying are configured. KV is optional and used only for durable admin provider active/inactive overrides (`PROVIDER_STATE`); without it toggles are isolate-local and non-durable.
+
+## Rollback instructions
+
+### Worker rollback
+
+- Preferred: Cloudflare dashboard → Workers & Pages → `movietown-api` → Deployments → choose previous deployment → Rollback; or CLI `npx wrangler rollback` (selects previous deployment).
+- Secrets/vars can be reverted in dashboard or with `wrangler secret put` / `wrangler.toml` + redeploy.
+- Provider incident: set the specific `EMBED_<PROVIDER>_ENABLED=false` secret/variable and redeploy (or briefly via dashboard vars); no code rollback required.
+
+### Pages frontend rollback
+
+- Cloudflare dashboard → Pages → `movietown` → Deployments → previous deployment → Rollback.
+- Or rebuild from the previous known-good commit and deploy. Keep `VITE_API_BASE_URL` unchanged unless API origin changed.
+
+### Database rollback
+
+- D1 migrations here are additive (initial tables only). Prefer forward-fix migrations rather than destructive down-migrations.
+- For accidental data changes, use D1 Time Travel / export before any repair; restoring a database requires explicit approval. Do not run destructive SQL remotely without approval and a verified backup.
+- If a schema change causes an incident, deploy a previous Worker version while preparing a forward-fix migration; keep Worker and schema compatible during transitions.
+
+### Verification after rollback
+
+1. Check `/api/health`.
+2. Verify login/logout and a watchlist read/write.
+3. Verify `/api/providers` only lists intended enabled providers.
+4. Verify homepage, title details, and player idle/error states.
+5. Check response headers/CORS/cookies still match policy.

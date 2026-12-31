@@ -1,8 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /api/
-Disallow: /admin/
-Disallow: /profile/
-Disallow: /watch/
-
-Sitemap: https://movietown.example/sitemap.xml

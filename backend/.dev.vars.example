@@ -1,0 +1,31 @@
+# Copy to backend/.dev.vars for local `wrangler dev --local`.
+# Never commit .dev.vars.
+ENVIRONMENT="development"
+APP_URL="http://localhost:5173"
+ALLOWED_ORIGINS="http://localhost:5173,http://127.0.0.1:5173"
+TMDB_LANGUAGE="en-US"
+TMDB_REGION="IN"
+
+# TMDB server-side credentials (set one of these)
+TMDB_API_KEY=""
+TMDB_READ_ACCESS_TOKEN=""
+
+# Optional session/rate-limit tuning
+SESSION_TTL_SECONDS="604800"
+RATE_LIMIT_WINDOW_SECONDS="900"
+RATE_LIMIT_MAX_LOGIN="10"
+RATE_LIMIT_MAX_REGISTER="5"
+
+# Embed providers: only enabled AND verified providers are exposed.
+# Each provider can be switched independently; admins can also toggle them at
+# runtime from the Admin dashboard when a PROVIDER_STATE KV binding is present.
+EMBED_VIDEASY_ENABLED="true"
+EMBED_VIDSRC_ENABLED="true"
+EMBED_VIDNEST_ENABLED="true"
+EMBED_YOUTUBE_TRAILER_ENABLED="true"
+EMBED_CINESRC_ENABLED="true"
+EMBED_VIDSTUCK_ENABLED="true"
+EMBED_VIDFAST_ENABLED="true"
+EMBED_VIDLINK_ENABLED="true"
+EMBED_VIDY_ENABLED="true"
+EMBED_VIDZEE_ENABLED="true"

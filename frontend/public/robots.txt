@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /profile
+Disallow: /watchlist
+Disallow: /api
+
+Sitemap: https://movietown.info/sitemap.xml

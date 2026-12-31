@@ -1,0 +1,90 @@
+import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { api } from '../lib/api.js';
+import { useApi } from '../lib/hooks.js';
+import { useAuth } from '../lib/auth.jsx';
+import { useSEO } from '../lib/seo.js';
+import Hero from '../components/Hero.jsx';
+import Row from '../components/Row.jsx';
+import ContinueWatching from '../components/ContinueWatching.jsx';
+import { HeroSkeleton, RowSkeleton } from '../components/Skeleton.jsx';
+
+export default function Home() {
+  useSEO({ title: 'Movies & TV Discovery', description: 'Explore trending movies, Bollywood, Hollywood, Punjabi and South Indian films, TV series, genres and OTT collections.' });
+  const { user } = useAuth();
+  const { data, loading, error, reload } = useApi('/catalog/home', { cacheMs: 60000 });
+  const continueApi = useApi('/user/continue', { enabled: Boolean(user) });
+
+  const removeContinue = async (item) => {
+    const query = item.mediaType === 'tv'
+      ? `?season=${item.seasonNumber || 0}&episode=${item.episodeNumber || 0}`
+      : '';
+    try {
+      await api.delete(`/user/history/${item.mediaType}/${item.tmdbId}${query}`);
+      continueApi.reload();
+    } catch {
+      // Removing a continue-watching entry is non-critical.
+    }
+  };
+
+  if (loading && !data) {
+    return (
+      <div>
+        <HeroSkeleton />
+        <RowSkeleton />
+        <RowSkeleton />
+        <RowSkeleton />
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <div className="container-page flex min-h-[60vh] items-center justify-center py-20 text-center">
+        <div className="max-w-lg">
+          <AlertTriangle className="mx-auto mb-4 h-10 w-10 text-brand-500" aria-hidden="true" />
+          <h1 className="text-2xl font-bold text-white">Unable to load the catalogue</h1>
+          <p className="mt-2 text-sm text-zinc-400">{error.message}</p>
+          {error.code === 'TMDB_NOT_CONFIGURED' ? (
+            <p className="mt-3 text-xs leading-5 text-zinc-500">
+              Add TMDB server credentials to <code className="rounded bg-white/10 px-1.5 py-0.5 text-zinc-300">backend/.dev.vars</code> and restart the API Worker.
+            </p>
+          ) : null}
+          <button type="button" className="btn-primary mt-6" onClick={reload}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) return null;
+  const rails = data.rails || {};
+
+  return (
+    <div className="pb-10">
+      <Hero items={data.hero || []} />
+
+      {user && continueApi.data?.items?.length ? (
+        <ContinueWatching items={continueApi.data.items} onRemove={removeContinue} />
+      ) : null}
+
+      <Row title="Trending Movies" items={rails.trendingMovies?.items} viewAllTo="/movies?category=trending" />
+      <Row title="Punjabi Movies" subtitle="Popular Punjabi-language films" items={rails.punjabiMovies?.items} viewAllTo="/movies?language=pa" />
+      <Row title="Bollywood Movies" subtitle="Popular Hindi-language films" items={rails.bollywoodMovies?.items} viewAllTo="/movies?language=hi" />
+      <Row title="Hollywood Movies" subtitle="Popular English-language films" items={rails.hollywoodMovies?.items} viewAllTo="/movies?language=en" />
+      <Row title="South Indian Movies" subtitle="Telugu, Tamil, Malayalam and Kannada films" items={rails.southIndianMovies?.items} />
+      <Row title="Trending TV Series" items={rails.trendingTv?.items} viewAllTo="/tv?category=trending" />
+      <Row title="Popular Movies" items={rails.popularMovies?.items} viewAllTo="/movies?sort=popular" />
+      <Row title="Popular TV Series" items={rails.popularTv?.items} viewAllTo="/tv?sort=popular" />
+      <Row title="Top Rated Movies" items={rails.topRatedMovies?.items} viewAllTo="/movies?sort=top_rated" />
+      <Row title="Top Rated TV Series" items={rails.topRatedTv?.items} viewAllTo="/tv?sort=top_rated" />
+      <Row title="Upcoming Movies" items={rails.upcomingMovies?.items} viewAllTo="/movies?category=upcoming" />
+      <Row title="Now Playing" items={rails.nowPlayingMovies?.items} viewAllTo="/movies?category=now_playing" />
+      <Row title="Netflix Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.netflixMovies?.items} viewAllTo="/movies?provider=netflix" />
+      <Row title="Prime Video Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.primeVideoMovies?.items} viewAllTo="/movies?provider=prime" />
+      <Row title="Disney+ Hotstar Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.hotstarMovies?.items} viewAllTo="/movies?provider=hotstar" />
+      <Row title="ZEE5 Picks" subtitle="Filtered by TMDB watch-provider metadata (India)" items={rails.zee5Movies?.items} viewAllTo="/movies?provider=zee5" />
+    </div>
+  );
+}

@@ -72,7 +72,7 @@ const routes = [
   },
   {
     route: '/movies',
-    out: 'movies/index.html',
+    out: 'movies.html',
     title: 'Movies | MovieTown',
     description: 'Browse popular, trending, top rated and upcoming movies on MovieTown with genre, language and provider filters.',
     canonical: `${SITE}/movies`,
@@ -89,7 +89,7 @@ const routes = [
   },
   {
     route: '/tv',
-    out: 'tv/index.html',
+    out: 'tv.html',
     title: 'TV Series | MovieTown',
     description: 'Browse popular, trending and top rated TV series on MovieTown with genre, language and provider filters.',
     canonical: `${SITE}/tv`,
@@ -106,7 +106,7 @@ const routes = [
   },
   {
     route: '/trending',
-    out: 'trending/index.html',
+    out: 'trending.html',
     title: 'Trending Movies | MovieTown',
     description: 'Discover trending, new release and popular movies on MovieTown.',
     canonical: `${SITE}/trending`,
@@ -123,7 +123,7 @@ const routes = [
   },
   {
     route: '/genres',
-    out: 'genres/index.html',
+    out: 'genres.html',
     title: 'Genres | MovieTown',
     description: 'Browse movies and TV series by genre, language and OTT provider on MovieTown.',
     canonical: `${SITE}/genres`,
@@ -138,10 +138,10 @@ const routes = [
       ],
     },
   },
-  { route: '/genre/bollywood-movies', out: 'genre/bollywood-movies/index.html', title: 'Bollywood Movies | MovieTown', description: 'Popular Hindi-language Bollywood movies to discover on MovieTown.', canonical: `${SITE}/genre/bollywood-movies` },
-  { route: '/genre/hollywood', out: 'genre/hollywood/index.html', title: 'Hollywood Movies | MovieTown', description: 'Popular English-language Hollywood movies to discover on MovieTown.', canonical: `${SITE}/genre/hollywood` },
-  { route: '/genre/punjabi', out: 'genre/punjabi/index.html', title: 'Punjabi Movies | MovieTown', description: 'Popular Punjabi-language movies to discover on MovieTown.', canonical: `${SITE}/genre/punjabi` },
-  { route: '/genre/south-indian', out: 'genre/south-indian/index.html', title: 'South Indian Movies | MovieTown', description: 'Popular Telugu, Tamil, Malayalam and Kannada South Indian movies to discover on MovieTown.', canonical: `${SITE}/genre/south-indian` },
+  { route: '/genre/bollywood-movies', out: 'genre/bollywood-movies.html', title: 'Bollywood Movies | MovieTown', description: 'Popular Hindi-language Bollywood movies to discover on MovieTown.', canonical: `${SITE}/genre/bollywood-movies` },
+  { route: '/genre/hollywood', out: 'genre/hollywood.html', title: 'Hollywood Movies | MovieTown', description: 'Popular English-language Hollywood movies to discover on MovieTown.', canonical: `${SITE}/genre/hollywood` },
+  { route: '/genre/punjabi', out: 'genre/punjabi.html', title: 'Punjabi Movies | MovieTown', description: 'Popular Punjabi-language movies to discover on MovieTown.', canonical: `${SITE}/genre/punjabi` },
+  { route: '/genre/south-indian', out: 'genre/south-indian.html', title: 'South Indian Movies | MovieTown', description: 'Popular Telugu, Tamil, Malayalam and Kannada South Indian movies to discover on MovieTown.', canonical: `${SITE}/genre/south-indian` },
 ].map((r) => ({
   ...r,
   jsonLd: r.jsonLd || {

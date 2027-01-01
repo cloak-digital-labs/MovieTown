@@ -8,7 +8,12 @@ import { GridSkeleton } from '../components/Skeleton.jsx';
 import MovieCard from '../components/MovieCard.jsx';
 
 export default function Watchlist() {
-  useSEO({ title: 'My Watchlist', description: 'Your saved movies and TV series on MovieTown.' });
+  useSEO({
+    title: 'My Watchlist',
+    description: 'Your saved movies and TV series on MovieTown.',
+    robots: 'noindex,follow',
+    canonical: '/watchlist',
+  });
   const { data, loading, error, reload } = useApi('/user/watchlist?limit=100');
   const [items, setItems] = useState([]);
   const [removing, setRemoving] = useState('');

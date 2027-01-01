@@ -23,7 +23,12 @@ import ContinueWatching from '../components/ContinueWatching.jsx';
 import { Spinner } from '../components/Skeleton.jsx';
 
 export default function Profile() {
-  useSEO({ title: 'Profile', description: 'Manage your MovieTown account, watchlist and viewing history.' });
+  useSEO({
+    title: 'Profile',
+    description: 'Manage your MovieTown account, watchlist and viewing history.',
+    robots: 'noindex,follow',
+    canonical: '/profile',
+  });
   const { user, logout, logoutAll, updateProfile } = useAuth();
   const navigate = useNavigate();
   const historyApi = useApi('/user/history?limit=50', { enabled: Boolean(user) });

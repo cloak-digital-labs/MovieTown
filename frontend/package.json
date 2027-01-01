@@ -6,7 +6,8 @@
   "description": "MovieTown — React 19 + Vite frontend",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender.mjs && node scripts/generate-sitemap.mjs dist/sitemap.xml",
+    "build:spa": "vite build",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {

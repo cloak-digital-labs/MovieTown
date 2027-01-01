@@ -3,7 +3,12 @@ import { Clapperboard } from 'lucide-react';
 import { useSEO } from '../lib/seo.js';
 
 export default function NotFound() {
-  useSEO({ title: 'Page Not Found', description: 'The page you requested could not be found.' });
+  useSEO({
+    title: 'Page Not Found',
+    description: 'The page you requested could not be found on MovieTown.',
+    robots: 'noindex,follow',
+    canonical: '/',
+  });
   return (
     <div className="container-page flex min-h-[60vh] flex-col items-center justify-center py-14 text-center">
       <Clapperboard className="mb-4 h-12 w-12 text-brand-500" aria-hidden="true" />

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { api, imageUrl, titlePath, watchPath } from '../lib/api.js';
 import { useApi } from '../lib/hooks.js';
-import { useSEO } from '../lib/seo.js';
+import { SITE_URL, useSEO } from '../lib/seo.js';
 import { preloadRoute } from '../lib/preload.js';
 import { formatDate, formatRuntime, languageLabel } from '../lib/format.js';
 import Artwork from '../components/Artwork.jsx';
@@ -139,11 +139,46 @@ export default function Details() {
   );
   const item = data?.item || null;
 
+  const canonicalPath = validMediaType ? `/title/${mediaType}/${id}` : '/';
+  const seoDescription = item?.overview
+    ? `${item.title}${item.year ? ` (${item.year})` : ''}. ${item.overview}`
+    : item
+      ? `${item.title}${item.year ? ` (${item.year})` : ''} ${item.mediaType === 'tv' ? 'TV series' : 'movie'} details, cast, and where to watch on MovieTown.`
+      : 'Movie and TV details on MovieTown.';
+  const detailJsonLd = item ? {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': item.mediaType === 'tv' ? 'TVSeries' : 'Movie',
+        name: item.title,
+        description: item.overview || undefined,
+        image: imageUrl(item.posterPath || item.backdropPath, 'w500') || undefined,
+        datePublished: item.releaseDate || item.firstAirDate || undefined,
+        ...(Number.isFinite(item.rating) && item.rating > 0 && item.voteCount
+          ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: Number(item.rating.toFixed(1)), ratingCount: item.voteCount, bestRating: 10, worstRating: 0 } }
+          : {}),
+        ...(item.genres?.length ? { genre: item.genres.map((g) => g.name) } : {}),
+        url: `${SITE_URL}${canonicalPath}`,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: item.mediaType === 'tv' ? 'TV Series' : 'Movies', item: `${SITE_URL}/${item.mediaType === 'tv' ? 'tv' : 'movies'}` },
+          { '@type': 'ListItem', position: 3, name: item.title, item: `${SITE_URL}${canonicalPath}` },
+        ],
+      },
+    ],
+  } : null;
+
   useSEO({
-    title: item?.title || 'Title',
-    description: item?.overview || 'Movie and TV details on MovieTown.',
-    image: item ? imageUrl(item.posterPath || item.backdropPath, 'w500') || undefined : undefined,
+    title: item ? `${item.title}${item.year ? ` (${item.year})` : ''}` : (error?.status === 404 ? 'Title Not Found' : 'Title Details'),
+    description: seoDescription,
+    image: item ? imageUrl(item.posterPath || item.backdropPath, 'w780') || undefined : undefined,
     type: item?.mediaType === 'tv' ? 'video.tv_show' : 'video.movie',
+    canonical: canonicalPath,
+    jsonLd: detailJsonLd,
+    robots: !validMediaType || error?.status === 404 ? 'noindex,follow' : undefined,
   });
 
   if (!validMediaType) {

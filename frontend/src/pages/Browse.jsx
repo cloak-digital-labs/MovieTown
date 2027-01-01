@@ -18,10 +18,6 @@ const CATEGORY_LABELS = {
 
 export default function Browse({ mediaType = 'movie' }) {
   const isTv = mediaType === 'tv';
-  useSEO({
-    title: isTv ? 'TV Series' : 'Movies',
-    description: isTv ? 'Browse popular, trending and top rated TV series with genre, language and provider filters.' : 'Browse popular, trending, top rated and upcoming movies with genre, language and provider filters.',
-  });
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get('page')) || 1);
   const category = params.get('category') || '';
@@ -31,6 +27,21 @@ export default function Browse({ mediaType = 'movie' }) {
   const requestedSort = params.get('sort') || 'popular';
   const sort = requestedSort === 'rating' ? 'top_rated' : requestedSort;
   const provider = params.get('provider') || '';
+
+  const basePath = isTv ? '/tv' : '/movies';
+  const activeLabel = category
+    ? `${CATEGORY_LABELS[category] || category} ${isTv ? 'TV Series' : 'Movies'}`
+    : (isTv ? 'TV Series' : 'Movies');
+  const hasFilterParams = Boolean(genre || language || year || provider || (sort && sort !== 'popular') || category || page > 1);
+  const canonical = hasFilterParams ? basePath : basePath;
+  useSEO({
+    title: activeLabel,
+    description: isTv
+      ? `Browse ${activeLabel.toLowerCase()} on MovieTown. Discover popular, trending and top rated TV series by genre, language and provider.`
+      : `Browse ${activeLabel.toLowerCase()} on MovieTown. Discover popular, trending, top rated and upcoming movies by genre, language and provider.`,
+    canonical,
+    robots: hasFilterParams ? 'noindex,follow' : undefined,
+  });
 
   const path = useMemo(() => {
     if (category) {

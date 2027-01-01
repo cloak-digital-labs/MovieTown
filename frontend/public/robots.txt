@@ -3,6 +3,8 @@ Allow: /
 Disallow: /admin
 Disallow: /profile
 Disallow: /watchlist
-Disallow: /api
+Disallow: /login
+Disallow: /register
+Disallow: /search
 
 Sitemap: https://movietown.info/sitemap.xml

@@ -22,7 +22,12 @@ function StatCard({ icon: Icon, label, value }) {
 }
 
 export default function Admin() {
-  useSEO({ title: 'Admin Dashboard', description: 'MovieTown administration overview.' });
+  useSEO({
+    title: 'Admin Dashboard',
+    description: 'MovieTown administration overview.',
+    robots: 'noindex,follow',
+    canonical: '/admin',
+  });
   const statsApi = useApi('/admin/stats');
   const providersApi = useApi('/admin/providers');
   const usersApi = useApi('/admin/users?limit=50');

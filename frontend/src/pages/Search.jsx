@@ -20,7 +20,12 @@ export default function Search() {
   const rawPage = Number(params.get('page'));
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
   const [input, setInput] = useState(query);
-  useSEO({ title: query ? `Search: ${query}` : 'Search', description: 'Search movies and TV series on MovieTown.', robots: 'noindex' });
+  useSEO({
+    title: query ? `Search: ${query}` : 'Search',
+    description: 'Search movies and TV series on MovieTown.',
+    robots: 'noindex,follow',
+    canonical: '/search',
+  });
 
   useEffect(() => {
     setInput(query);

@@ -2,15 +2,43 @@ import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/hooks.js';
 import { useAuth, useAdsEnabled } from '../lib/auth.jsx';
-import { useSEO } from '../lib/seo.js';
+import { SITE_URL, useSEO } from '../lib/seo.js';
 import Hero from '../components/Hero.jsx';
 import Row from '../components/Row.jsx';
 import ContinueWatching from '../components/ContinueWatching.jsx';
 import { BannerAd } from '../components/Ads.jsx';
 import { HeroSkeleton, RowSkeleton } from '../components/Skeleton.jsx';
 
+const HOME_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'MovieTown',
+      url: SITE_URL,
+      description: 'Discover trending movies and TV series, browse genres and OTT collections, and build your watchlist.',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${SITE_URL}/search?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
+      '@type': 'Organization',
+      name: 'MovieTown',
+      url: SITE_URL,
+      logo: `${SITE_URL}/favicon.svg`,
+    },
+  ],
+};
+
 export default function Home() {
-  useSEO({ title: 'Movies & TV Discovery', description: 'Explore trending movies, Bollywood, Hollywood, Punjabi and South Indian films, TV series, genres and OTT collections.' });
+  useSEO({
+    title: 'Movies & TV Discovery',
+    description: 'Explore trending movies, Bollywood, Hollywood, Punjabi and South Indian films, TV series, genres and OTT collections on MovieTown.',
+    canonical: '/',
+    jsonLd: HOME_JSON_LD,
+  });
   const { user } = useAuth();
   const adsEnabled = useAdsEnabled();
   const { data, loading, error, reload } = useApi('/catalog/home', { cacheMs: 60000 });
@@ -65,6 +93,7 @@ export default function Home() {
 
   return (
     <div className="pb-10">
+      <h1 className="sr-only">MovieTown — Discover movies and TV series</h1>
       <Hero items={data.hero || []} />
 
       {user && continueApi.data?.items?.length ? (

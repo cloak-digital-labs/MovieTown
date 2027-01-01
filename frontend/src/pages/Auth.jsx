@@ -15,7 +15,8 @@ export default function Auth({ mode = 'login' }) {
   useSEO({
     title: isRegister ? 'Create Account' : 'Sign In',
     description: isRegister ? 'Create a free MovieTown account to build a watchlist and track viewing history.' : 'Sign in to your MovieTown account.',
-    robots: 'noindex',
+    robots: 'noindex,follow',
+    canonical: isRegister ? '/register' : '/login',
   });
   const { user, loading, login, register } = useAuth();
   const navigate = useNavigate();

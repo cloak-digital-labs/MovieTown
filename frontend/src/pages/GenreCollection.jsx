@@ -118,10 +118,15 @@ function CollectionResults({
   );
 }
 
-function LanguageCollection({ config, language }) {
-  useSEO({ title: config.title, description: config.description });
+function LanguageCollection({ config, language, slug }) {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get('page')) || 1);
+  useSEO({
+    title: config.title,
+    description: config.description,
+    canonical: `/genre/${slug}`,
+    robots: page > 1 ? 'noindex,follow' : undefined,
+  });
 
   const path = useMemo(() => {
     const query = new URLSearchParams({
@@ -164,8 +169,8 @@ function LanguageCollection({ config, language }) {
   );
 }
 
-function SouthIndianCollection({ config }) {
-  useSEO({ title: config.title, description: config.description });
+function SouthIndianCollection({ config, slug }) {
+  useSEO({ title: config.title, description: config.description, canonical: `/genre/${slug}` });
   const te = useApi(SOUTH_PATHS.te, { cacheMs: 30000 });
   const ta = useApi(SOUTH_PATHS.ta, { cacheMs: 30000 });
   const ml = useApi(SOUTH_PATHS.ml, { cacheMs: 30000 });
@@ -217,7 +222,7 @@ export default function GenreCollection() {
 
   if (!config) return <NotFound />;
   if (config.language) {
-    return <LanguageCollection key={slug} config={config} language={config.language} />;
+    return <LanguageCollection key={slug} config={config} language={config.language} slug={slug} />;
   }
-  return <SouthIndianCollection key={slug} config={config} />;
+  return <SouthIndianCollection key={slug} config={config} slug={slug} />;
 }

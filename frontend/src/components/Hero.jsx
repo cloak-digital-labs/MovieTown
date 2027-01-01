@@ -38,9 +38,9 @@ function Hero({ items = [] }) {
             Trending Now
           </span>
 
-          <h1 className="mt-3 max-w-4xl text-balance text-3xl font-black leading-[1.08] tracking-tight text-white drop-shadow-lg sm:mt-4 sm:text-5xl lg:text-6xl xl:text-7xl">
+          <p className="mt-3 max-w-4xl text-balance text-3xl font-black leading-[1.08] tracking-tight text-white drop-shadow-lg sm:mt-4 sm:text-5xl lg:text-6xl xl:text-7xl">
             {item.title}
-          </h1>
+          </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-300">
             {Number.isFinite(item.rating) && item.rating > 0 ? (

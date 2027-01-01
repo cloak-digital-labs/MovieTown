@@ -6,7 +6,11 @@ import { LANGUAGES, OTT_FILTERS } from '../lib/format.js';
 import { Spinner } from '../components/Skeleton.jsx';
 
 export default function Genres() {
-  useSEO({ title: 'Genres', description: 'Browse movies and TV series by genre, language and OTT provider.' });
+  useSEO({
+    title: 'Genres',
+    description: 'Browse movies and TV series by genre, language and OTT provider on MovieTown.',
+    canonical: '/genres',
+  });
   const { data, loading, error, reload } = useApi('/catalog/genres', { cacheMs: 300000 });
 
   return (

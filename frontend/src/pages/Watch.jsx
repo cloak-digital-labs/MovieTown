@@ -37,9 +37,15 @@ export default function Watch() {
   const item = detailsApi.data?.item || null;
   const isTv = mediaType === 'tv';
 
+  const canonicalPath = validMediaType && validId ? `/title/${mediaType}/${numericId}` : '/';
   useSEO({
-    title: item ? `Watch ${item.title}` : 'Watch',
-    description: item?.overview || 'Watch on MovieTown.',
+    title: item ? `Watch ${item.title}${isTv && selectedSeason && selectedEpisode ? ` S${selectedSeason} E${selectedEpisode}` : ''}` : 'Watch',
+    description: item?.overview
+      ? `Watch ${item.title} on MovieTown. ${item.overview}`
+      : 'Watch movies and TV series on MovieTown.',
+    image: item ? undefined : undefined,
+    canonical: canonicalPath,
+    robots: 'noindex,follow',
   });
 
   const seasons = item?.seasons || [];

@@ -40,6 +40,7 @@ export default function Trending() {
   useSEO({
     title: 'Trending Movies',
     description: 'Discover trending, new release and popular movies on MovieTown.',
+    canonical: '/trending',
   });
 
   const trendingApi = useApi(SECTIONS[0].path, { cacheMs: 60000 });

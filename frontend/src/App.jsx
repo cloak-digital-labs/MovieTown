@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Layout from './components/Layout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
@@ -55,7 +55,7 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="trending" element={<Trending />} />
             <Route path="movies" element={<Browse mediaType="movie" />} />
-            <Route path="catalog" element={<Browse mediaType="movie" />} />
+            <Route path="catalog" element={<Navigate to="/movies" replace />} />
             <Route path="tv" element={<Browse mediaType="tv" />} />
             <Route path="genres" element={<Genres />} />
             <Route path="genre/:slug" element={<GenreCollection />} />

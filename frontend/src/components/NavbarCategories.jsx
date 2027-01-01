@@ -4,7 +4,7 @@ import { preloadRoute } from '../lib/preload.js';
 import NavbarDropdown from './NavbarDropdown.jsx';
 
 export const CATEGORY_LINKS = [
-  { label: 'Top Rated', to: '/catalog?sort=rating' },
+  { label: 'Top Rated', to: '/movies?sort=top_rated' },
   { label: 'Bollywood Movies', to: '/genre/bollywood-movies' },
   { label: 'Hollywood', to: '/genre/hollywood' },
   { label: 'South Indian', to: '/genre/south-indian' },
@@ -15,9 +15,9 @@ export default function NavbarCategories({ navClass }) {
   return (
     <NavbarDropdown
       label="Category"
-      to="/catalog"
+      to="/movies"
       navClass={navClass}
-      activeWhen={(location) => location.pathname === '/catalog' || location.pathname.startsWith('/genre/')}
+      activeWhen={(location) => location.pathname === '/movies' || location.pathname.startsWith('/genre/')}
       panelWidthClass="w-[min(640px,92vw)]"
     >
       {({ closeMenu }) => (
@@ -33,10 +33,10 @@ export default function NavbarCategories({ navClass }) {
               </div>
             </div>
             <Link
-              to="/catalog"
+              to="/movies"
               onClick={closeMenu}
-              onMouseEnter={() => preloadRoute('/catalog')}
-              onFocus={() => preloadRoute('/catalog')}
+              onMouseEnter={() => preloadRoute('/movies')}
+              onFocus={() => preloadRoute('/movies')}
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand-400 transition-colors hover:text-brand-500"
             >
               All movies

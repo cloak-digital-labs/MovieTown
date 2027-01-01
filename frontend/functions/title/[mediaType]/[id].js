@@ -17,7 +17,7 @@ function truncate(text, max = 220) {
 }
 
 function imageUrl(path) {
-  if (!path || typeof path !== 'string' || !/^\/[A-Za-z0-9._-]+$/.test(path)) return `${SITE}/favicon.svg`;
+  if (!path || typeof path !== 'string' || !/^\/[A-Za-z0-9._-]+$/.test(path)) return `${SITE}/og-image.png`;
   return `https://image.tmdb.org/t/p/w780${path}`;
 }
 
@@ -58,7 +58,7 @@ function notFoundMeta() {
     description: 'The page you requested could not be found on MovieTown.',
     canonical,
     robots: 'noindex,follow',
-    image: `${SITE}/favicon.svg`,
+    image: `${SITE}/og-image.png`,
     ogType: 'website',
     twitterCard: 'summary',
     jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Page Not Found', url: canonical },

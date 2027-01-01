@@ -28,11 +28,11 @@ function injectHead(html, meta) {
   out = setOrReplace(out, /<meta\s+property="og:description"[^>]*>/i, `<meta property="og:description" content="${esc(meta.description)}" />`);
   out = setOrReplace(out, /<meta\s+property="og:type"[^>]*>/i, `<meta property="og:type" content="${esc(meta.ogType || 'website')}" />`);
   out = setOrReplace(out, /<meta\s+property="og:url"[^>]*>/i, `<meta property="og:url" content="${esc(meta.canonical)}" />`);
-  out = setOrReplace(out, /<meta\s+property="og:image"[^>]*>/i, `<meta property="og:image" content="${esc(meta.image || `${SITE}/favicon.svg`)}" />`);
+  out = setOrReplace(out, /<meta\s+property="og:image"[^>]*>/i, `<meta property="og:image" content="${esc(meta.image || `${SITE}/og-image.png`)}" />`);
   out = setOrReplace(out, /<meta\s+name="twitter:card"[^>]*>/i, `<meta name="twitter:card" content="${esc(meta.twitterCard || 'summary_large_image')}" />`);
   out = setOrReplace(out, /<meta\s+name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${esc(meta.title)}" />`);
   out = setOrReplace(out, /<meta\s+name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${esc(meta.description)}" />`);
-  out = setOrReplace(out, /<meta\s+name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${esc(meta.image || `${SITE}/favicon.svg`)}" />`);
+  out = setOrReplace(out, /<meta\s+name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${esc(meta.image || `${SITE}/og-image.png`)}" />`);
 
   if (meta.jsonLd) {
     const jsonLdTag = `<script type="application/ld+json" data-seo-jsonld="prerender">${JSON.stringify(meta.jsonLd).replace(/</g, '\\u003c')}</script>`;

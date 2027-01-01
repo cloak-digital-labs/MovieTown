@@ -4,7 +4,7 @@ export const SITE_NAME = 'MovieTown';
 export const SITE_URL = 'https://movietown.info';
 export const DEFAULT_TITLE = 'MovieTown — Movies & TV Discovery';
 export const DEFAULT_DESCRIPTION = 'Discover trending movies and TV series, browse genres and OTT collections, and build your watchlist.';
-export const DEFAULT_IMAGE = `${SITE_URL}/favicon.svg`;
+export const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 
 export function absoluteUrl(path = '/') {
   const clean = String(path || '/');

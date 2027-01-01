@@ -81,51 +81,59 @@ function SeasonRow({ tmdbId, season }) {
         />
       </button>
 
-      {open ? (
-        <div className="animate-fade-in border-t border-white/[0.06] p-3">
-          {loading ? (
-            <Spinner label="Loading episodes..." />
-          ) : error ? (
-            <p className="px-2 py-4 text-xs text-brand-400">{error}</p>
-          ) : !episodes?.length ? (
-            <p className="px-2 py-4 text-xs text-zinc-500">No episodes found for this season.</p>
-          ) : (
-            <ul className="space-y-1">
-              {episodes.map((episode) => (
-                <li key={episode.episodeNumber} className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-white/[0.04]">
-                  <span className="w-8 shrink-0 text-center text-xs font-bold text-zinc-500">E{episode.episodeNumber}</span>
-                  {episode.stillPath ? (
-                    <Artwork
-                      path={episode.stillPath}
-                      size="w300"
-                      sizes="160px"
-                      title={episode.name}
-                      className="hidden h-12 w-20 shrink-0 rounded-md object-cover md:block"
-                    />
-                  ) : null}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-zinc-100">{episode.name}</p>
-                    <p className="text-[11px] text-zinc-500">
-                      {[formatDate(episode.airDate), episode.runtime ? `${episode.runtime}m` : null].filter(Boolean).join(' · ') || 'Air date unavailable'}
-                    </p>
-                    {episode.overview ? <p className="mt-1 line-clamp-2 hidden text-xs text-zinc-500 sm:block">{episode.overview}</p> : null}
-                  </div>
-                  <Link
-                    to={`/watch/tv/${tmdbId}?season=${season.seasonNumber}&episode=${episode.episodeNumber}`}
-                    onMouseEnter={() => preloadRoute('/watch')}
-                    onFocus={() => preloadRoute('/watch')}
-                    className="btn-ghost min-h-9 shrink-0 px-2.5 py-1.5 text-xs text-brand-400"
-                    aria-label={`Watch episode ${episode.episodeNumber}: ${episode.name}`}
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    Watch
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+      <div
+        aria-hidden={!open}
+        inert={!open}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="border-t border-white/[0.06] p-3">
+            {loading ? (
+              <Spinner label="Loading episodes..." />
+            ) : error ? (
+              <p className="px-2 py-4 text-xs text-brand-400">{error}</p>
+            ) : !episodes?.length ? (
+              <p className="px-2 py-4 text-xs text-zinc-500">No episodes found for this season.</p>
+            ) : (
+              <ul className="space-y-1">
+                {episodes.map((episode) => (
+                  <li key={episode.episodeNumber} className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-white/[0.04]">
+                    <span className="w-8 shrink-0 text-center text-xs font-bold text-zinc-500">E{episode.episodeNumber}</span>
+                    {episode.stillPath ? (
+                      <Artwork
+                        path={episode.stillPath}
+                        size="w300"
+                        sizes="160px"
+                        title={episode.name}
+                        className="hidden h-12 w-20 shrink-0 rounded-md object-cover md:block"
+                      />
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-zinc-100">{episode.name}</p>
+                      <p className="text-[11px] text-zinc-500">
+                        {[formatDate(episode.airDate), episode.runtime ? `${episode.runtime}m` : null].filter(Boolean).join(' · ') || 'Air date unavailable'}
+                      </p>
+                      {episode.overview ? <p className="mt-1 line-clamp-2 hidden text-xs text-zinc-500 sm:block">{episode.overview}</p> : null}
+                    </div>
+                    <Link
+                      to={`/watch/tv/${tmdbId}?season=${season.seasonNumber}&episode=${episode.episodeNumber}`}
+                      onMouseEnter={() => preloadRoute('/watch')}
+                      onFocus={() => preloadRoute('/watch')}
+                      className="btn-ghost min-h-9 shrink-0 px-2.5 py-1.5 text-xs text-brand-400"
+                      aria-label={`Watch episode ${episode.episodeNumber}: ${episode.name}`}
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      Watch
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

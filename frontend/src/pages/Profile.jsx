@@ -299,7 +299,7 @@ export default function Profile() {
                 </p>
               ) : null}
 
-              <div className="scrollbar-thin mt-4 max-h-[620px] overflow-y-auto pr-1">
+              <div className="scrollbar-hide mt-4 max-h-[620px] overflow-y-auto pr-1">
                 {historyApi.loading && !historyApi.data ? (
                   <Spinner label="Loading history..." />
                 ) : historyApi.error ? (

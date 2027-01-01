@@ -140,63 +140,73 @@ export default function Navbar() {
         <SearchBox className="w-full" onNavigate={() => setMobileOpen(false)} />
       </div>
 
-      {mobileOpen ? (
-        <div
-          id="mobile-menu"
-          className="animate-slide-down max-h-[calc(100dvh_-_7.5rem)] overflow-y-auto overscroll-contain border-t border-white/[0.06] bg-ink-950/95 lg:hidden"
-        >
-          <nav className="container-page flex flex-col gap-1.5 py-3" aria-label="Mobile">
-            {NAV_LINKS.map((link) => (
-              <NavLink key={link.to} to={link.to} end={link.end} className={navClass} onClick={() => setMobileOpen(false)}>
-                {link.label}
-              </NavLink>
-            ))}
-            <NavLink to="/genres" className={navClass} onClick={() => setMobileOpen(false)}>Genres</NavLink>
-            <div className="mt-2 border-t border-white/[0.06] pt-2">
-              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">Category</p>
-              {CATEGORY_LINKS.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={navClass}
-                  onClick={() => setMobileOpen(false)}
-                  onMouseEnter={() => preloadRoute(item.to)}
-                  onFocus={() => preloadRoute(item.to)}
-                >
-                  {item.label}
+      <div
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out lg:hidden ${
+          mobileOpen
+            ? 'grid-rows-[1fr] opacity-100'
+            : 'pointer-events-none grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div
+            id="mobile-menu"
+            className="max-h-[calc(100dvh_-_7.5rem)] overflow-y-auto overscroll-contain border-t border-white/[0.06] bg-ink-950/95"
+          >
+            <nav className="container-page flex flex-col gap-1.5 py-3" aria-label="Mobile">
+              {NAV_LINKS.map((link) => (
+                <NavLink key={link.to} to={link.to} end={link.end} className={navClass} onClick={() => setMobileOpen(false)}>
+                  {link.label}
                 </NavLink>
               ))}
-            </div>
-            <div className="mt-2 border-t border-white/[0.06] pt-2">
-              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">OTT</p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {OTT_LINKS.map((item) => (
-                  <Link
-                    key={item.id}
+              <NavLink to="/genres" className={navClass} onClick={() => setMobileOpen(false)}>Genres</NavLink>
+              <div className="mt-2 border-t border-white/[0.06] pt-2">
+                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">Category</p>
+                {CATEGORY_LINKS.map((item) => (
+                  <NavLink
+                    key={item.to}
                     to={item.to}
+                    className={navClass}
                     onClick={() => setMobileOpen(false)}
                     onMouseEnter={() => preloadRoute(item.to)}
                     onFocus={() => preloadRoute(item.to)}
-                    className="group flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/[0.05] hover:text-white"
                   >
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500/60 group-hover:bg-brand-400" aria-hidden="true" />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
+                    {item.label}
+                  </NavLink>
                 ))}
               </div>
-            </div>
-            <NavLink to="/watchlist" className={navClass} onClick={() => setMobileOpen(false)}>Watchlist</NavLink>
-            {user ? (
-              <>
-                <NavLink to="/profile" className={navClass} onClick={() => setMobileOpen(false)}>Profile</NavLink>
-                {user.role === 'admin' ? <NavLink to="/admin" className={navClass} onClick={() => setMobileOpen(false)}>Admin dashboard</NavLink> : null}
-              </>
-            ) : (
-              <NavLink to="/login" className={navClass} onClick={() => setMobileOpen(false)}>Sign in / Register</NavLink>
-            )}
-          </nav>
+              <div className="mt-2 border-t border-white/[0.06] pt-2">
+                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">OTT</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {OTT_LINKS.map((item) => (
+                    <Link
+                      key={item.id}
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      onMouseEnter={() => preloadRoute(item.to)}
+                      onFocus={() => preloadRoute(item.to)}
+                      className="group flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition hover:bg-white/[0.05] hover:text-white"
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500/60 group-hover:bg-brand-400" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+              <NavLink to="/watchlist" className={navClass} onClick={() => setMobileOpen(false)}>Watchlist</NavLink>
+              {user ? (
+                <>
+                  <NavLink to="/profile" className={navClass} onClick={() => setMobileOpen(false)}>Profile</NavLink>
+                  {user.role === 'admin' ? <NavLink to="/admin" className={navClass} onClick={() => setMobileOpen(false)}>Admin dashboard</NavLink> : null}
+                </>
+              ) : (
+                <NavLink to="/login" className={navClass} onClick={() => setMobileOpen(false)}>Sign in / Register</NavLink>
+              )}
+            </nav>
+          </div>
         </div>
-      ) : null}
+      </div>
     </header>
   );
 }

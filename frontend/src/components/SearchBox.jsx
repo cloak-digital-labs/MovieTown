@@ -25,15 +25,16 @@ export default function SearchBox({ className = '', onNavigate }) {
     if (debounced.length < 2) {
       setResults([]);
       setLoading(false);
+      setOpen(false);
       return undefined;
     }
     let active = true;
     setLoading(true);
+    setOpen(true);
     api.get(`/catalog/search?q=${encodeURIComponent(debounced)}&type=multi`, { cacheMs: 60000 })
       .then((data) => {
         if (!active) return;
         setResults((data.items || []).slice(0, 6));
-        setOpen(true);
       })
       .catch(() => {
         if (active) {
@@ -76,10 +77,17 @@ export default function SearchBox({ className = '', onNavigate }) {
     onNavigate?.();
   };
 
-  const showPanel = open && debounced.length >= 2;
+  const hasQuery = debounced.length >= 2;
+  const showPanel = open && hasQuery;
 
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
+    <div
+      ref={containerRef}
+      className={`relative ${className}`}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <form onSubmit={submit} role="search">
         <label htmlFor={inputId} className="sr-only">Search movies and TV series</label>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
@@ -107,10 +115,15 @@ export default function SearchBox({ className = '', onNavigate }) {
         ) : null}
       </form>
 
-      {showPanel ? (
+      {hasQuery ? (
         <div
           id={`${inputId}-results`}
-          className="card animate-scale-in absolute left-0 right-0 top-full z-50 mt-2 max-h-[60vh] overflow-y-auto overscroll-contain p-1.5"
+          aria-hidden={!showPanel}
+          className={`card absolute left-0 right-0 top-full z-50 mt-2 max-h-[60vh] origin-top overflow-y-auto overscroll-contain p-1.5 transition-[opacity,transform,visibility] duration-200 ease-out ${
+            showPanel
+              ? 'visible translate-y-0 scale-100 opacity-100'
+              : 'pointer-events-none invisible -translate-y-1.5 scale-[0.98] opacity-0'
+          }`}
           style={{ maxHeight: 'min(60dvh, 420px)' }}
         >
           {loading ? (

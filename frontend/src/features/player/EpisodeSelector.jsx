@@ -3,6 +3,7 @@ import { Loader2, Play } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import Artwork from '../../components/Artwork.jsx';
+import Select from '../../components/Select.jsx';
 
 function EpisodeSelector({ tmdbId, seasons = [], selectedSeason, selectedEpisode, onSelect }) {
   const usableSeasons = seasons.filter((season) => season.episodeCount > 0 || season.seasonNumber > 0);
@@ -40,19 +41,19 @@ function EpisodeSelector({ tmdbId, seasons = [], selectedSeason, selectedEpisode
       <div className="border-b border-white/[0.06] p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-white">Episodes</h2>
-          <label className="sr-only" htmlFor="seasonSelect">Season</label>
-          <select
+          <label id="seasonSelectLabel" className="sr-only" htmlFor="seasonSelect">Season</label>
+          <Select
             id="seasonSelect"
-            className="input h-9 w-auto min-w-[130px] py-1.5 text-xs"
+            labelledBy="seasonSelectLabel"
+            className="h-9 w-auto min-w-[140px] py-1.5 text-xs"
             value={selectedSeason}
-            onChange={(event) => onSelect?.(Number(event.target.value), 1)}
-          >
-            {usableSeasons.map((season) => (
-              <option key={season.seasonNumber} value={season.seasonNumber}>
-                {season.name || `Season ${season.seasonNumber}`}
-              </option>
-            ))}
-          </select>
+            minMenuWidth={200}
+            options={usableSeasons.map((season) => ({
+              value: season.seasonNumber,
+              label: season.name || `Season ${season.seasonNumber}`,
+            }))}
+            onChange={(next) => onSelect?.(Number(next), 1)}
+          />
         </div>
       </div>
 

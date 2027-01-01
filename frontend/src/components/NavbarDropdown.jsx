@@ -59,13 +59,20 @@ export default function NavbarDropdown({
         />
       </NavLink>
 
-      {open ? (
-        <div className={`absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2 ${panelWidthClass}`}>
-          <div className="animate-scale-in overflow-hidden rounded-2xl border border-white/10 bg-ink-900/95 p-5 shadow-card backdrop-blur-xl">
-            {typeof children === 'function' ? children({ closeMenu }) : children}
-          </div>
+      <div
+        aria-hidden={!open}
+        className={`absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2 transition-[opacity,visibility] duration-200 ease-out ${panelWidthClass} ${
+          open ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0'
+        }`}
+      >
+        <div
+          className={`origin-top overflow-hidden rounded-2xl border border-white/10 bg-ink-900/95 p-5 shadow-card backdrop-blur-xl transition-[transform,opacity] duration-200 ease-out ${
+            open ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-2 scale-[0.97] opacity-0'
+          }`}
+        >
+          {typeof children === 'function' ? children({ closeMenu }) : children}
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

@@ -54,22 +54,26 @@ export default function NavbarDropdown({
       >
         {label}
         <ChevronDown
-          className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? 'rotate-180 text-brand-300' : ''}`}
           aria-hidden="true"
         />
       </NavLink>
 
       <div
         aria-hidden={!open}
-        className={`absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2 transition-[opacity,visibility] duration-200 ease-out ${panelWidthClass} ${
+        className={`absolute left-1/2 top-full z-50 -translate-x-1/2 pt-3 transition-[opacity,visibility] duration-200 ease-out ${panelWidthClass} ${
           open ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0'
         }`}
       >
         <div
-          className={`origin-top overflow-hidden rounded-2xl border border-white/10 bg-ink-900/95 p-5 shadow-card backdrop-blur-xl transition-[transform,opacity] duration-200 ease-out ${
+          className={`relative origin-top overflow-hidden rounded-2xl border border-white/10 bg-ink-900/95 p-5 shadow-lift backdrop-blur-xl transition-[transform,opacity] duration-200 ease-out ${
             open ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-2 scale-[0.97] opacity-0'
           }`}
         >
+          <div
+            className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-brand/60 to-transparent"
+            aria-hidden="true"
+          />
           {typeof children === 'function' ? children({ closeMenu }) : children}
         </div>
       </div>

@@ -1,7 +1,9 @@
-import { AlertTriangle, RefreshCw, TrendingUp } from 'lucide-react';
+import { RefreshCw, TrendingUp } from 'lucide-react';
 import { useApi } from '../lib/hooks.js';
 import { useSEO } from '../lib/seo.js';
 import Row from '../components/Row.jsx';
+import PageHeader from '../components/PageHeader.jsx';
+import StatePanel from '../components/StatePanel.jsx';
 import { RowSkeleton } from '../components/Skeleton.jsx';
 
 const MOVIE_LIMIT = 15;
@@ -70,15 +72,13 @@ export default function Trending() {
 
   return (
     <div className="pb-10">
-      <div className="container-page pb-2 pt-6 sm:pt-8">
-        <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-brand-400">
-          <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-          Trending
-        </p>
-        <h1 className="mt-1 text-3xl font-black tracking-tight text-white sm:text-4xl">Trending Movies</h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-zinc-500">
-          New releases, trending hits and popular movies right now.
-        </p>
+      <div className="container-page pt-7 sm:pt-9">
+        <PageHeader
+          eyebrow="Trending"
+          icon={TrendingUp}
+          title="Trending Movies"
+          description="New releases, trending hits and popular movies right now."
+        />
       </div>
 
       {initialLoading ? (
@@ -88,16 +88,13 @@ export default function Trending() {
           <RowSkeleton />
         </>
       ) : !hasItems && firstError ? (
-        <div className="container-page pt-4">
-          <div className="card mx-auto max-w-md p-8 text-center">
-            <AlertTriangle className="mx-auto mb-3 h-9 w-9 text-brand-500" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-white">Unable to load trending movies</h2>
-            <p className="mt-2 text-sm text-zinc-400">{firstError.message}</p>
-            <button type="button" className="btn-primary mt-5" onClick={retryAll}>
+        <div className="container-page pt-6">
+          <StatePanel tone="error" title="Unable to load trending movies" description={firstError.message}>
+            <button type="button" className="btn-primary" onClick={retryAll}>
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Try again
             </button>
-          </div>
+          </StatePanel>
         </div>
       ) : (
         sections.map((section) => (

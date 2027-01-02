@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
+  Film,
+  RefreshCw,
+  RotateCcw,
   SlidersHorizontal,
+  Tv,
   X,
 } from 'lucide-react';
 import { useApi } from '../lib/hooks.js';
@@ -13,6 +14,9 @@ import { useSEO } from '../lib/seo.js';
 import { LANGUAGES, OTT_FILTERS, SORT_OPTIONS } from '../lib/format.js';
 import MovieCard from '../components/MovieCard.jsx';
 import Select from '../components/Select.jsx';
+import PageHeader from '../components/PageHeader.jsx';
+import Pagination from '../components/Pagination.jsx';
+import StatePanel from '../components/StatePanel.jsx';
 import { GridSkeleton } from '../components/Skeleton.jsx';
 
 const CATEGORY_LABELS = {
@@ -128,6 +132,34 @@ export default function Browse({ mediaType = 'movie' }) {
     .filter(Boolean).length;
   const hasFilters = activeFilterCount > 0;
 
+  const activeFilterChips = [
+    genre ? {
+      key: 'genre',
+      label: `Genre: ${genreOptions.find((entry) => String(entry.value) === String(genre))?.label || `#${genre}`}`,
+      onRemove: () => updateParams({ genre: '' }),
+    } : null,
+    language ? {
+      key: 'language',
+      label: `Language: ${languageOptions.find((entry) => entry.value === language)?.label || language}`,
+      onRemove: () => updateParams({ language: '' }),
+    } : null,
+    year ? {
+      key: 'year',
+      label: `Year: ${year}`,
+      onRemove: () => updateParams({ year: '' }),
+    } : null,
+    provider ? {
+      key: 'provider',
+      label: `OTT: ${providerOptions.find((entry) => entry.value === provider)?.label || provider}`,
+      onRemove: () => updateParams({ provider: '' }),
+    } : null,
+    sort !== 'popular' ? {
+      key: 'sort',
+      label: `Sort: ${sortOptions.find((entry) => entry.value === sort)?.label || sort}`,
+      onRemove: () => updateParams({ sort: '' }),
+    } : null,
+  ].filter(Boolean);
+
   const renderFilterControls = (prefix) => (
     <>
       <div className="min-w-0">
@@ -146,7 +178,7 @@ export default function Browse({ mediaType = 'movie' }) {
           <button
             type="button"
             onClick={genresApi.reload}
-            className="mt-1.5 text-[11px] font-medium text-brand-400 transition-colors hover:text-brand-500"
+            className="mt-1.5 text-[11px] font-medium text-ember-400 transition-colors hover:text-ember-300"
           >
             Couldn&apos;t load genres. Retry
           </button>
@@ -200,48 +232,45 @@ export default function Browse({ mediaType = 'movie' }) {
   );
 
   return (
-    <div className="container-page pb-12 pt-6 sm:pt-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">Browse</p>
-          <h1 className="mt-1 text-3xl font-black tracking-tight text-white sm:text-4xl">
-            {category ? `${CATEGORY_LABELS[category] || category} ${isTv ? 'TV Series' : 'Movies'}` : isTv ? 'TV Series' : 'Movies'}
-          </h1>
-          <p className="mt-1.5 text-sm text-zinc-500">
-            {data?.totalResults != null ? `${data.totalResults.toLocaleString()} titles found` : 'Explore the catalogue'}
-          </p>
-        </div>
-        {category ? (
+    <div className="container-page pb-12 pt-7 sm:pt-9">
+      <PageHeader
+        eyebrow="Browse"
+        icon={isTv ? Tv : Film}
+        title={activeLabel}
+        description={data?.totalResults != null ? `${data.totalResults.toLocaleString()} titles found` : 'Explore the catalogue'}
+        actions={category ? (
           <button type="button" className="btn-secondary text-xs" onClick={() => updateParams({ category: '' })}>
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             Clear collection
           </button>
         ) : null}
-      </div>
+      />
 
       {!category ? (
         <>
-          <div className="mt-5 sm:hidden">
+          <div className="mt-6 sm:hidden">
             <button
               type="button"
               onClick={() => setMobileFiltersOpen((value) => !value)}
               aria-expanded={mobileFiltersOpen}
               aria-controls="browse-mobile-filters"
-              className={`btn-secondary w-full justify-between px-4 py-2.5 ${
-                mobileFiltersOpen || hasFilters ? 'border-brand/40 bg-brand/[0.08]' : ''
+              className={`flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold transition-all duration-200 ${
+                mobileFiltersOpen || hasFilters
+                  ? 'border-brand/40 bg-brand/[0.08] text-white'
+                  : 'border-white/[0.08] bg-ink-900/70 text-zinc-200'
               }`}
             >
-              <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-brand-400" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2.5">
+                <SlidersHorizontal className="h-4 w-4 text-brand-300" aria-hidden="true" />
                 Filters
                 {activeFilterCount > 0 ? (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-ink-950">
                     {activeFilterCount}
                   </span>
                 ) : null}
               </span>
               <ChevronDown
-                className={`h-4 w-4 text-zinc-400 transition-transform duration-200 ${
+                className={`h-4 w-4 text-zinc-400 transition-transform duration-300 ${
                   mobileFiltersOpen ? 'rotate-180' : ''
                 }`}
                 aria-hidden="true"
@@ -259,22 +288,22 @@ export default function Browse({ mediaType = 'movie' }) {
               }`}
             >
               <div className="min-h-0 overflow-hidden">
-                <div className="card mt-2.5 grid gap-3.5 p-4">
+                <div className="card mt-3 grid gap-4 p-4">
                   {renderFilterControls('mobile')}
-                  <div className="flex items-center gap-2 border-t border-white/[0.06] pt-3">
+                  <div className="flex items-center gap-2 border-t border-white/[0.06] pt-4">
                     {hasFilters ? (
                       <button
                         type="button"
-                        className="btn-ghost flex-1 px-2 py-2 text-xs"
+                        className="btn-ghost flex-1 px-2 py-2.5 text-xs"
                         onClick={resetFilters}
                       >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         Reset filters
                       </button>
                     ) : <span className="flex-1" />}
                     <button
                       type="button"
-                      className="btn-primary flex-1 px-3 py-2 text-xs"
+                      className="btn-primary flex-1 px-3 py-2.5 text-xs"
                       onClick={() => setMobileFiltersOpen(false)}
                     >
                       Show results
@@ -285,75 +314,89 @@ export default function Browse({ mediaType = 'movie' }) {
             </div>
           </div>
 
-          <div className="card mt-5 hidden gap-3.5 p-4 sm:mt-6 sm:grid sm:grid-cols-2 lg:grid-cols-5">
+          <div className="card mt-6 hidden gap-4 p-5 sm:grid sm:grid-cols-2 lg:grid-cols-5">
             {renderFilterControls('desktop')}
             {hasFilters ? (
-              <div className="sm:col-span-2 lg:col-span-5">
+              <div className="flex justify-end border-t border-white/[0.06] pt-3 sm:col-span-2 lg:col-span-5">
                 <button
                   type="button"
-                  className="btn-ghost px-2 py-1 text-xs"
+                  className="btn-ghost min-h-9 px-3 py-1.5 text-xs text-zinc-400 hover:text-white"
                   onClick={resetFilters}
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset filters
                 </button>
               </div>
             ) : null}
           </div>
+
+          {activeFilterChips.length ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {activeFilterChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.onRemove}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand-100 transition-colors hover:border-brand/50 hover:bg-brand/15 hover:text-white sm:min-h-9"
+                  aria-label={`Remove filter: ${chip.label}`}
+                >
+                  {chip.label}
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex min-h-10 items-center px-2 text-xs font-semibold text-zinc-400 transition-colors hover:text-white sm:min-h-9"
+              >
+                Clear all
+              </button>
+            </div>
+          ) : null}
         </>
       ) : null}
 
-      <div className="mt-5 sm:mt-6">
+      <div className="mt-6 sm:mt-7">
         {loading ? (
           <GridSkeleton count={18} />
         ) : error ? (
-          <div className="card mx-auto max-w-md p-8 text-center">
-            <AlertTriangle className="mx-auto mb-3 h-9 w-9 text-brand-500" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-white">Unable to load titles</h2>
-            <p className="mt-2 text-sm text-zinc-400">{error.message}</p>
-            <button type="button" className="btn-primary mt-5" onClick={reload}>Try again</button>
-          </div>
+          <StatePanel tone="error" title="Unable to load titles" description={error.message}>
+            <button type="button" className="btn-primary" onClick={reload}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Try again
+            </button>
+          </StatePanel>
         ) : !data?.items?.length ? (
-          <div className="card p-10 text-center sm:p-12">
-            <h2 className="text-lg font-bold text-white">No titles found</h2>
-            <p className="mt-2 text-sm text-zinc-500">Try adjusting or clearing the filters.</p>
+          <StatePanel
+            icon={isTv ? Tv : Film}
+            title="No titles found"
+            description="Try adjusting or clearing the filters."
+          >
             {hasFilters || category ? (
-              <button type="button" className="btn-secondary mt-5" onClick={resetFilters}>Reset filters</button>
+              <button type="button" className="btn-secondary" onClick={resetFilters}>Reset filters</button>
             ) : null}
-          </div>
+          </StatePanel>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md:gap-5 lg:grid-cols-5 xl:grid-cols-6">
-              {data.items.map((item) => (
-                <MovieCard key={`${item.mediaType}-${item.id}`} item={{ ...item, mediaType: item.mediaType || mediaType }} />
+              {data.items.map((item, index) => (
+                <MovieCard
+                  key={`${item.mediaType}-${item.id}`}
+                  item={{ ...item, mediaType: item.mediaType || mediaType }}
+                  className="stagger-item"
+                  style={{ '--stagger-index': index % 12 }}
+                />
               ))}
             </div>
 
-            {data.totalPages > 1 ? (
-              <nav className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-4" aria-label="Pagination">
-                <button
-                  type="button"
-                  className="btn-secondary px-3 py-2 text-xs sm:text-sm"
-                  disabled={page <= 1}
-                  onClick={() => updateParams({ page: String(page - 1) }, false)}
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  Previous
-                </button>
-                <span className="text-xs font-medium text-zinc-400">
-                  Page {page} of {data.totalPages}
-                </span>
-                <button
-                  type="button"
-                  className="btn-secondary px-3 py-2 text-xs sm:text-sm"
-                  disabled={page >= data.totalPages}
-                  onClick={() => updateParams({ page: String(page + 1) }, false)}
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </nav>
-            ) : null}
+            <Pagination
+              page={page}
+              totalPages={data.totalPages}
+              onChange={(nextPage) => {
+                if (nextPage <= 1) updateParams({ page: '' }, false);
+                else updateParams({ page: String(nextPage) }, false);
+              }}
+            />
           </>
         )}
       </div>

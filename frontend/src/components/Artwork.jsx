@@ -31,12 +31,12 @@ function Artwork({
   if (failed) {
     return (
       <div
-        className={`flex items-center justify-center bg-gradient-to-br from-ink-800 via-ink-850 to-brand-700/25 text-zinc-600 ${className}`}
+        className={`flex items-center justify-center bg-gradient-to-br from-ink-800 via-ink-850 to-brand-800/25 text-zinc-500 ${className}`}
         role="img"
         aria-label={alt || title || 'Artwork unavailable'}
       >
-        <div className="flex flex-col items-center gap-1.5 p-3 text-center">
-          <Film className="h-7 w-7" aria-hidden="true" />
+        <div className="flex flex-col items-center gap-2 p-3 text-center">
+          <Film className="h-7 w-7 text-brand-400/70" aria-hidden="true" />
           {title ? <span className="line-clamp-2 text-[11px] font-semibold text-zinc-400">{title}</span> : null}
         </div>
       </div>

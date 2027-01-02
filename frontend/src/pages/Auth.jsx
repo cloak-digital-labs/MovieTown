@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Clapperboard, Loader2, Lock, Mail, User } from 'lucide-react';
+import { AlertTriangle, Clapperboard, Loader2, Lock, Mail, Sparkles, User } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { useSEO } from '../lib/seo.js';
 import Logo from '../components/Logo.jsx';
@@ -63,35 +63,57 @@ export default function Auth({ mode = 'login' }) {
   const switchLink = `${isRegister ? '/login' : '/register'}${searchParams.get('next') ? `?next=${encodeURIComponent(searchParams.get('next'))}` : ''}`;
 
   return (
-    <div className="container-page flex min-h-[70vh] items-center justify-center pb-12 pt-6 sm:pt-8">
-      <div className="card grid w-full max-w-4xl overflow-hidden md:grid-cols-2">
-        <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-700 via-ink-900 to-ink-950 p-8 md:flex">
-          <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand/25 blur-3xl" aria-hidden="true" />
+    <div className="container-page flex min-h-[70vh] items-center justify-center pb-14 pt-7 sm:pt-10">
+      <div className="card grid w-full max-w-4xl overflow-hidden md:grid-cols-[1.02fr_1fr]">
+        <div className="relative hidden flex-col justify-between overflow-hidden border-r border-white/[0.06] bg-ink-950 p-8 md:flex lg:p-10">
+          <div
+            className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand/20 blur-3xl"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-ember-500/15 blur-3xl"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage: 'repeating-linear-gradient(115deg, transparent 0 34px, rgba(242,184,75,0.5) 34px 35px)',
+            }}
+            aria-hidden="true"
+          />
           <div className="relative">
             <Logo />
-            <h2 className="mt-12 text-3xl font-black leading-tight tracking-tight text-white">
-              Your next movie night starts here.
+            <p className="eyebrow mt-12">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Member access
+            </p>
+            <h2 className="mt-3 font-display text-[3.25rem] leading-[0.9] tracking-[0.02em] text-white lg:text-[3.75rem]">
+              Your next movie night <span className="text-gradient-gold">starts here.</span>
             </h2>
-            <p className="mt-3 text-sm leading-6 text-zinc-300">
+            <p className="mt-4 max-w-sm text-sm leading-6 text-zinc-400">
               Track what you want to watch, keep your viewing history in one place, and discover cinema from every industry.
             </p>
           </div>
-          <div className="relative flex items-center gap-2 text-xs text-zinc-400">
+          <div className="relative mt-10 flex items-center gap-2 text-xs text-zinc-500">
             <Clapperboard className="h-4 w-4 text-brand-400" aria-hidden="true" />
             Powered by TMDB metadata
           </div>
         </div>
 
-        <div className="p-5 sm:p-9">
-          <h1 className="text-2xl font-black tracking-tight text-white">
-            {isRegister ? 'Create your account' : 'Welcome back'}
+        <div className="p-5 sm:p-9 lg:p-10">
+          <div className="md:hidden">
+            <Logo />
+          </div>
+          <p className="eyebrow mt-6 md:mt-0">{isRegister ? 'Join MovieTown' : 'Welcome back'}</p>
+          <h1 className="mt-2 font-display text-[2.5rem] leading-[0.95] tracking-[0.02em] text-white sm:text-[2.9rem]">
+            {isRegister ? 'Create your account' : 'Sign in to continue'}
           </h1>
-          <p className="mt-1.5 text-sm text-zinc-500">
-            {isRegister ? 'Free account. No credit card required.' : 'Sign in to access your watchlist and history.'}
+          <p className="mt-2 text-sm text-zinc-500">
+            {isRegister ? 'Free account. No credit card required.' : 'Access your watchlist and viewing history.'}
           </p>
 
           {error ? (
-            <div className="mt-5 flex items-start gap-2 rounded-lg border border-brand/40 bg-brand/10 px-3 py-2.5 text-sm text-brand-400" role="alert">
+            <div className="alert-error mt-5" role="alert">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </div>
@@ -102,7 +124,7 @@ export default function Auth({ mode = 'login' }) {
               <div>
                 <label htmlFor="auth-name" className="label">Name</label>
                 <div className="relative">
-                  <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
                   <input
                     id="auth-name"
                     name="name"
@@ -113,7 +135,7 @@ export default function Auth({ mode = 'login' }) {
                     maxLength={80}
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    className="input pl-9"
+                    className="input pl-10"
                     placeholder="Your name"
                   />
                 </div>
@@ -123,7 +145,7 @@ export default function Auth({ mode = 'login' }) {
             <div>
               <label htmlFor="auth-email" className="label">Email</label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
                 <input
                   id="auth-email"
                   name="email"
@@ -133,7 +155,7 @@ export default function Auth({ mode = 'login' }) {
                   maxLength={254}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className="input pl-9"
+                  className="input pl-10"
                   placeholder="you@example.com"
                 />
               </div>
@@ -142,7 +164,7 @@ export default function Auth({ mode = 'login' }) {
             <div>
               <label htmlFor="auth-password" className="label">Password</label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
                 <input
                   id="auth-password"
                   name="password"
@@ -153,7 +175,7 @@ export default function Auth({ mode = 'login' }) {
                   maxLength={128}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="input pl-9"
+                  className="input pl-10"
                   placeholder={isRegister ? 'At least 10 characters' : 'Your password'}
                 />
               </div>
@@ -163,7 +185,7 @@ export default function Auth({ mode = 'login' }) {
               <div>
                 <label htmlFor="auth-confirm" className="label">Confirm password</label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
                   <input
                     id="auth-confirm"
                     name="confirmPassword"
@@ -174,7 +196,7 @@ export default function Auth({ mode = 'login' }) {
                     maxLength={128}
                     value={confirm}
                     onChange={(event) => setConfirm(event.target.value)}
-                    className="input pl-9"
+                    className="input pl-10"
                     placeholder="Repeat your password"
                   />
                 </div>
@@ -189,7 +211,7 @@ export default function Auth({ mode = 'login' }) {
 
           <p className="mt-5 text-center text-sm text-zinc-500">
             {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
-            <Link to={switchLink} className="font-semibold text-brand-400 hover:text-brand-500">
+            <Link to={switchLink} className="font-semibold text-brand-300 transition-colors hover:text-brand-200">
               {isRegister ? 'Sign in' : 'Create one'}
             </Link>
           </p>

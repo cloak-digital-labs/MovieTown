@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar.jsx';
 import Footer from './Footer.jsx';
+import MobileTabBar from './MobileTabBar.jsx';
 import { GlobalAdScripts, TopResponsiveAd } from './Ads.jsx';
 import { Spinner } from './Skeleton.jsx';
 
@@ -20,13 +21,19 @@ export default function Layout() {
       <ScrollToTop />
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-ink-950"
       >
         Skip to content
       </a>
       <Navbar />
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-        <Suspense fallback={<div className="container-page pt-6 sm:pt-8"><Spinner label="Loading..." /></div>}>
+        <Suspense
+          fallback={(
+            <div className="container-page pt-6 sm:pt-8">
+              <Spinner label="Loading..." />
+            </div>
+          )}
+        >
           <div key={pathname} className="page-enter">
             <Outlet />
           </div>
@@ -35,6 +42,7 @@ export default function Layout() {
       <TopResponsiveAd />
       <GlobalAdScripts />
       <Footer />
+      <MobileTabBar />
     </div>
   );
 }

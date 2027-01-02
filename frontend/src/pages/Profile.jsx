@@ -20,6 +20,7 @@ import { episodeLabel, formatDateTime } from '../lib/format.js';
 import { preloadRoute } from '../lib/preload.js';
 import Artwork from '../components/Artwork.jsx';
 import ContinueWatching from '../components/ContinueWatching.jsx';
+import Reveal from '../components/Reveal.jsx';
 import { Spinner } from '../components/Skeleton.jsx';
 
 export default function Profile() {
@@ -139,41 +140,54 @@ export default function Profile() {
 
   return (
     <div className="pb-12">
-      <div className="container-page pt-6 sm:pt-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-xl font-black text-white shadow-glow sm:h-16 sm:w-16 sm:text-2xl">
-              {initials || <User className="h-7 w-7" aria-hidden="true" />}
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-balance text-2xl font-black tracking-tight text-white sm:text-3xl">{user.name}</h1>
-              <p className="mt-0.5 truncate text-sm text-zinc-500">{user.email}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
-                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-semibold capitalize text-zinc-300">
-                  {user.role} account
-                </span>
-                <span className="text-zinc-600">Joined {formatDateTime(user.createdAt)}</span>
+      <div className="container-page pt-7 sm:pt-9">
+        <Reveal className="card relative overflow-hidden p-5 sm:p-7" y={16}>
+          <div
+            className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-brand/[0.12] blur-3xl"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-ember-500/10 blur-3xl"
+            aria-hidden="true"
+          />
+          <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-brand-200/40 bg-gradient-to-br from-brand-200 via-brand-500 to-brand-600 text-2xl font-black text-ink-950 shadow-glow sm:h-[4.5rem] sm:w-[4.5rem]">
+                {initials || <User className="h-7 w-7" aria-hidden="true" />}
+              </div>
+              <div className="min-w-0">
+                <p className="eyebrow">Member profile</p>
+                <h1 className="mt-1.5 text-balance font-display text-[2.4rem] leading-[0.92] tracking-[0.02em] text-white sm:text-5xl">
+                  {user.name}
+                </h1>
+                <p className="mt-1 truncate text-sm text-zinc-500">{user.email}</p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="rounded-full border border-brand/25 bg-brand/[0.08] px-2.5 py-1 font-semibold capitalize text-brand-200">
+                    {user.role} account
+                  </span>
+                  <span className="text-zinc-600">Joined {formatDateTime(user.createdAt)}</span>
+                </div>
               </div>
             </div>
+            <div className="flex flex-wrap gap-2">
+              {user.role === 'admin' ? (
+                <Link
+                  to="/admin"
+                  onMouseEnter={() => preloadRoute('/admin')}
+                  onFocus={() => preloadRoute('/admin')}
+                  className="btn-secondary"
+                >
+                  <Shield className="h-4 w-4" aria-hidden="true" />
+                  Admin dashboard
+                </Link>
+              ) : null}
+              <button type="button" className="btn-secondary" onClick={handleLogout}>
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Sign out
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {user.role === 'admin' ? (
-              <Link
-                to="/admin"
-                onMouseEnter={() => preloadRoute('/admin')}
-                onFocus={() => preloadRoute('/admin')}
-                className="btn-secondary"
-              >
-                <Shield className="h-4 w-4" aria-hidden="true" />
-                Admin dashboard
-              </Link>
-            ) : null}
-            <button type="button" className="btn-secondary" onClick={handleLogout}>
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              Sign out
-            </button>
-          </div>
-        </div>
+        </Reveal>
       </div>
 
       {continueApi.data?.items?.length ? (
@@ -183,8 +197,13 @@ export default function Profile() {
       <div className="container-page mt-6 sm:mt-8">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6">
           <div className="min-w-0 space-y-5">
-            <section className="card p-4 sm:p-5" aria-label="Account details">
-              <h2 className="text-base font-bold text-white">Account details</h2>
+            <Reveal as="section" className="card p-4 sm:p-5" aria-label="Account details" y={16}>
+              <div className="flex items-center gap-2.5">
+                <span className="icon-tile h-9 w-9 rounded-xl">
+                  <User className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <h2 className="text-base font-bold text-white">Account details</h2>
+              </div>
               <form onSubmit={saveName} className="mt-4 space-y-3">
                 <div>
                   <label htmlFor="profile-name" className="label">Display name</label>
@@ -202,9 +221,9 @@ export default function Profile() {
                   <label htmlFor="profile-email" className="label">Email</label>
                   <input id="profile-email" className="input cursor-not-allowed opacity-60" value={user.email} readOnly disabled />
                 </div>
-                {nameError ? <p className="text-xs text-brand-400" role="alert">{nameError}</p> : null}
+                {nameError ? <p className="text-xs text-ember-300" role="alert">{nameError}</p> : null}
                 {nameMessage ? (
-                  <p className="inline-flex items-center gap-1.5 text-xs text-emerald-400" role="status">
+                  <p className="alert-success" role="status">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     {nameMessage}
                   </p>
@@ -214,13 +233,15 @@ export default function Profile() {
                   {nameBusy ? 'Saving...' : 'Save profile'}
                 </button>
               </form>
-            </section>
+            </Reveal>
 
-            <section className="card p-4 sm:p-5" aria-label="Change password">
-              <h2 className="flex items-center gap-2 text-base font-bold text-white">
-                <KeyRound className="h-4 w-4 text-brand-500" aria-hidden="true" />
-                Change password
-              </h2>
+            <Reveal as="section" className="card p-4 sm:p-5" aria-label="Change password" delay={70} y={16}>
+              <div className="flex items-center gap-2.5">
+                <span className="icon-tile h-9 w-9 rounded-xl">
+                  <KeyRound className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <h2 className="text-base font-bold text-white">Change password</h2>
+              </div>
               <form onSubmit={savePassword} className="mt-4 space-y-3">
                 <div>
                   <label htmlFor="current-password" className="label">Current password</label>
@@ -262,9 +283,9 @@ export default function Profile() {
                     onChange={(event) => setPasswords((value) => ({ ...value, confirm: event.target.value }))}
                   />
                 </div>
-                {passwordError ? <p className="text-xs text-brand-400" role="alert">{passwordError}</p> : null}
+                {passwordError ? <p className="text-xs text-ember-300" role="alert">{passwordError}</p> : null}
                 {passwordMessage ? (
-                  <p className="inline-flex items-center gap-1.5 text-xs text-emerald-400" role="status">
+                  <p className="alert-success" role="status">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     {passwordMessage}
                   </p>
@@ -273,28 +294,38 @@ export default function Profile() {
                   {passwordBusy ? 'Updating...' : 'Update password'}
                 </button>
               </form>
-              <button type="button" className="btn-ghost mt-4 px-0 text-xs text-zinc-400 hover:bg-transparent hover:text-brand-400" onClick={handleLogoutAll}>
+              <button
+                type="button"
+                className="btn-ghost mt-4 min-h-10 px-0 text-xs text-zinc-400 hover:bg-transparent hover:text-ember-300"
+                onClick={handleLogoutAll}
+              >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 Sign out of all sessions
               </button>
-            </section>
+            </Reveal>
           </div>
 
           <div className="min-w-0">
-            <section className="card p-4 sm:p-5" aria-label="Watch history">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-base font-bold text-white">
-                  <Clock className="h-4 w-4 text-brand-500" aria-hidden="true" />
-                  Watch history
-                </h2>
-                <button type="button" className="btn-ghost px-2 py-1 text-xs" onClick={() => { historyApi.reload(); continueApi.reload(); }}>
+            <Reveal as="section" className="card p-4 sm:p-5" aria-label="Watch history" delay={90} y={16}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="icon-tile h-9 w-9 rounded-xl">
+                    <Clock className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <h2 className="text-base font-bold text-white">Watch history</h2>
+                </div>
+                <button
+                  type="button"
+                  className="btn-ghost min-h-10 px-3 py-1.5 text-xs"
+                  onClick={() => { historyApi.reload(); continueApi.reload(); }}
+                >
                   Refresh
                 </button>
               </div>
 
               {activityError ? (
-                <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-brand-400" role="alert">
-                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                <p className="alert-error mt-3 text-xs" role="alert">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   {activityError}
                 </p>
               ) : null}
@@ -317,21 +348,37 @@ export default function Profile() {
                         ? `/watch/tv/${item.tmdbId}?season=${item.seasonNumber || 1}&episode=${item.episodeNumber || 1}`
                         : `/watch/movie/${item.tmdbId}`;
                       return (
-                        <li key={key} className="flex flex-wrap items-center gap-2.5 rounded-xl border border-white/[0.06] bg-ink-900/60 p-2.5 transition-colors hover:border-white/[0.12]">
-                          <Artwork path={item.posterPath} size="w92" sizes="44px" title={item.title} className="h-16 w-11 shrink-0 rounded-md object-cover" />
+                        <li
+                          key={key}
+                          className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.06] bg-ink-900/60 p-2.5 transition-colors hover:border-brand/25 hover:bg-ink-850"
+                        >
+                          <Artwork
+                            path={item.posterPath}
+                            size="w92"
+                            sizes="44px"
+                            title={item.title}
+                            className="h-[68px] w-[46px] shrink-0 rounded-lg object-cover ring-1 ring-white/[0.06]"
+                          />
                           <div className="min-w-0 flex-1">
-                            <Link to={`/title/${item.mediaType}/${item.tmdbId}`} className="line-clamp-1 text-sm font-semibold text-white transition-colors hover:text-brand-400">
+                            <Link
+                              to={`/title/${item.mediaType}/${item.tmdbId}`}
+                              className="line-clamp-1 text-sm font-semibold text-white transition-colors hover:text-brand-300"
+                            >
                               {item.title}
                             </Link>
                             <p className="mt-0.5 text-[11px] text-zinc-500">
                               {[episodeLabel(item) || (item.mediaType === 'tv' ? 'TV Series' : 'Movie'), formatDateTime(item.watchedAt)].filter(Boolean).join(' · ')}
                             </p>
-                            {item.completed ? <span className="mt-1 inline-block rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400">Completed</span> : null}
+                            {item.completed ? (
+                              <span className="mt-1 inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                                Completed
+                              </span>
+                            ) : null}
                           </div>
                           <div className="flex w-full items-center justify-end gap-1 border-t border-white/[0.06] pt-1.5 sm:w-auto sm:border-0 sm:pt-0">
                             <Link
                               to={target}
-                              className="btn-ghost min-h-10 px-3 text-xs font-semibold text-brand-400 sm:min-h-0 sm:px-2 sm:py-2"
+                              className="btn-ghost min-h-10 px-3 text-xs font-semibold text-brand-300 sm:min-h-10 sm:px-3"
                               aria-label={`Play ${item.title}`}
                             >
                               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
@@ -340,7 +387,7 @@ export default function Profile() {
                             <button
                               type="button"
                               onClick={() => removeHistory(item)}
-                              className="btn-ghost min-h-10 px-3 text-xs font-semibold text-zinc-500 hover:text-brand-400 sm:min-h-0 sm:px-2 sm:py-2"
+                              className="btn-ghost min-h-10 px-3 text-xs font-semibold text-zinc-500 hover:text-ember-300 sm:min-h-10 sm:px-3"
                               aria-label={`Remove ${item.title} from history`}
                             >
                               <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -353,7 +400,7 @@ export default function Profile() {
                   </ul>
                 )}
               </div>
-            </section>
+            </Reveal>
           </div>
         </div>
       </div>

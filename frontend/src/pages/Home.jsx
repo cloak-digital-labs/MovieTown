@@ -1,4 +1,5 @@
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApi } from '../lib/hooks.js';
 import { useAuth, useAdsEnabled } from '../lib/auth.jsx';
@@ -6,6 +7,8 @@ import { SITE_URL, useSEO } from '../lib/seo.js';
 import Hero from '../components/Hero.jsx';
 import Row from '../components/Row.jsx';
 import ContinueWatching from '../components/ContinueWatching.jsx';
+import Reveal from '../components/Reveal.jsx';
+import StatePanel from '../components/StatePanel.jsx';
 import { BannerAd } from '../components/Ads.jsx';
 import { HeroSkeleton, RowSkeleton } from '../components/Skeleton.jsx';
 
@@ -31,6 +34,17 @@ const HOME_JSON_LD = {
     },
   ],
 };
+
+const QUICK_LINKS = [
+  { to: '/movies', label: 'All Movies' },
+  { to: '/tv', label: 'TV Series' },
+  { to: '/trending', label: 'Trending' },
+  { to: '/movies?sort=top_rated', label: 'Top Rated' },
+  { to: '/genre/bollywood-movies', label: 'Bollywood' },
+  { to: '/genre/hollywood', label: 'Hollywood' },
+  { to: '/genre/south-indian', label: 'South Indian' },
+  { to: '/genre/punjabi', label: 'Punjabi' },
+];
 
 export default function Home() {
   useSEO({
@@ -69,20 +83,19 @@ export default function Home() {
 
   if (error && !data) {
     return (
-      <div className="container-page flex min-h-[60vh] items-center justify-center py-20 text-center">
-        <div className="max-w-lg">
-          <AlertTriangle className="mx-auto mb-4 h-10 w-10 text-brand-500" aria-hidden="true" />
-          <h1 className="text-2xl font-bold text-white">Unable to load the catalogue</h1>
-          <p className="mt-2 text-sm text-zinc-400">{error.message}</p>
+      <div className="container-page flex min-h-[60vh] items-center justify-center py-16">
+        <div className="w-full max-w-lg">
+          <StatePanel tone="error" title="Unable to load the catalogue" description={error.message}>
+            <button type="button" className="btn-primary" onClick={reload}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Try again
+            </button>
+          </StatePanel>
           {error.code === 'TMDB_NOT_CONFIGURED' ? (
-            <p className="mt-3 text-xs leading-5 text-zinc-500">
+            <p className="mt-4 text-center text-xs leading-5 text-zinc-500">
               Add TMDB server credentials to <code className="rounded bg-white/10 px-1.5 py-0.5 text-zinc-300">backend/.dev.vars</code> and restart the API Worker.
             </p>
           ) : null}
-          <button type="button" className="btn-primary mt-6" onClick={reload}>
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Try again
-          </button>
         </div>
       </div>
     );
@@ -95,6 +108,21 @@ export default function Home() {
     <div className="pb-10">
       <h1 className="sr-only">MovieTown — Discover movies and TV series</h1>
       <Hero items={data.hero || []} />
+
+      <Reveal as="nav" aria-label="Quick categories" className="container-page pt-5" y={14}>
+        <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/[0.07] bg-ink-900/60 p-2 backdrop-blur-xl">
+          {QUICK_LINKS.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-zinc-300 transition-colors duration-200 hover:bg-white/[0.07] hover:text-white"
+            >
+              <span className="h-1 w-1 rounded-full bg-brand-400/80" aria-hidden="true" />
+              {link.label}
+            </Link>
+          ))}
+        </div>
+      </Reveal>
 
       {user && continueApi.data?.items?.length ? (
         <ContinueWatching items={continueApi.data.items} onRemove={removeContinue} />

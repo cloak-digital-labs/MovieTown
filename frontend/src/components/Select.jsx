@@ -296,7 +296,7 @@ export default function Select({
               maxHeight: position.maxHeight,
               ...(position.top !== undefined ? { top: position.top } : { bottom: position.bottom }),
             }}
-            className={`z-[80] flex flex-col overflow-hidden rounded-xl border border-white/10 bg-ink-900/95 p-1.5 shadow-card backdrop-blur-xl transition-[opacity,transform,visibility] duration-200 ease-out ${
+            className={`z-[80] flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-ink-900/95 p-1.5 shadow-lift backdrop-blur-xl transition-[opacity,transform,visibility] duration-200 ease-out ${
               open && visible
                 ? 'visible translate-y-0 scale-100 opacity-100'
                 : 'pointer-events-none invisible -translate-y-1.5 scale-[0.98] opacity-0'
@@ -332,8 +332,12 @@ export default function Select({
                             if (!option.disabled) setActiveIndex(index);
                           }}
                           onClick={() => choose(option)}
-                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
-                            active || isSelected ? 'bg-white/[0.07] text-white' : 'text-zinc-300'
+                          className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
+                            isSelected
+                              ? 'bg-brand/10 text-brand-200'
+                              : active
+                                ? 'bg-white/[0.07] text-white'
+                                : 'text-zinc-300'
                           } ${isSelected ? 'font-semibold' : ''}`}
                         >
                           <span className="truncate">{option.label}</span>

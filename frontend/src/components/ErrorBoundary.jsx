@@ -35,12 +35,15 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-ink-950 px-6 text-center">
-          <div className="max-w-md">
-            <AlertTriangle className="mx-auto mb-4 h-10 w-10 text-brand-500" aria-hidden="true" />
-            <h1 className="text-2xl font-bold text-white">Something went wrong</h1>
-            <p className="mt-2 text-sm text-zinc-400">An unexpected interface error occurred. Reload the page to continue.</p>
-            <div className="mt-6 flex justify-center gap-3">
+        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink-950 px-6 text-center">
+          <div className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-brand/10 blur-3xl" aria-hidden="true" />
+          <div className="relative max-w-md">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-ember-500/30 bg-ember-500/10 text-ember-400">
+              <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h1 className="mt-5 font-display text-4xl leading-none tracking-wide text-white sm:text-5xl">Something went wrong</h1>
+            <p className="mt-3 text-sm leading-6 text-zinc-400">An unexpected interface error occurred. Reload the page to continue.</p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
               <button type="button" className="btn-primary" onClick={() => window.location.reload()}>
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Reload

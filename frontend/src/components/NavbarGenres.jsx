@@ -61,7 +61,7 @@ export default function NavbarGenres({ navClass }) {
         <>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand-400">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand/25 bg-brand/10 text-brand-300">
                 <Film className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
@@ -72,7 +72,7 @@ export default function NavbarGenres({ navClass }) {
             <Link
               to="/genres"
               onClick={closeMenu}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-400 transition-colors hover:text-brand-500"
+              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-brand-200 transition-colors hover:border-brand/40 hover:text-white"
             >
               All genres
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -82,18 +82,18 @@ export default function NavbarGenres({ navClass }) {
           {loading && !data ? (
             <div className="grid grid-cols-4 gap-1.5" aria-label="Loading genres">
               {Array.from({ length: 16 }).map((_, index) => (
-                <div key={index} className="skeleton-shimmer h-8 rounded-lg bg-ink-800" />
+                <div key={index} className="skeleton-shimmer h-10 rounded-xl bg-ink-800" />
               ))}
             </div>
           ) : error && !data ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/30 bg-brand/5 px-3 py-3 text-xs text-zinc-400">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ember-500/30 bg-ember-500/[0.07] px-3 py-3 text-xs text-zinc-300">
               <span className="inline-flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-brand-400" aria-hidden="true" />
+                <AlertTriangle className="h-4 w-4 shrink-0 text-ember-400" aria-hidden="true" />
                 Unable to load genres.
               </span>
               <button
                 type="button"
-                className="btn-secondary px-2.5 py-1 text-[11px]"
+                className="btn-secondary min-h-9 px-3 py-1 text-[11px]"
                 onClick={() => loadGenres(true)}
               >
                 Try again
@@ -109,17 +109,17 @@ export default function NavbarGenres({ navClass }) {
                   to={genre.to}
                   onClick={closeMenu}
                   title={genre.name}
-                  className="group flex min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+                  className="group flex min-h-10 min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-zinc-300 transition-colors duration-200 hover:bg-white/[0.07] hover:text-white"
                 >
                   <span
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      genre.mediaType === 'tv' ? 'bg-zinc-500 group-hover:bg-brand-400' : 'bg-brand-500/60 group-hover:bg-brand-400'
+                      genre.mediaType === 'tv' ? 'bg-zinc-500 group-hover:bg-brand-300' : 'bg-brand-500/70 group-hover:bg-brand-400'
                     }`}
                     aria-hidden="true"
                   />
                   <span className="truncate">{genre.name}</span>
                   {genre.mediaType === 'tv' ? (
-                    <span className="ml-auto shrink-0 rounded bg-white/[0.06] px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-500">
+                    <span className="ml-auto shrink-0 rounded-md bg-white/[0.06] px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-zinc-500">
                       TV
                     </span>
                   ) : null}

@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Film, RefreshCw } from 'lucide-react';
 import { useApi } from '../lib/hooks.js';
 import { useSEO } from '../lib/seo.js';
 import MovieCard from '../components/MovieCard.jsx';
+import PageHeader from '../components/PageHeader.jsx';
+import Pagination from '../components/Pagination.jsx';
+import StatePanel from '../components/StatePanel.jsx';
 import { GridSkeleton } from '../components/Skeleton.jsx';
 import NotFound from './NotFound.jsx';
 
@@ -39,16 +42,6 @@ const SOUTH_PATHS = {
   kn: '/catalog/discover?type=movie&language=kn&sort=popular&page=1',
 };
 
-function CollectionHeader({ title, description, meta }) {
-  return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">Category</p>
-      <h1 className="mt-1 text-3xl font-black tracking-tight text-white sm:text-4xl">{title}</h1>
-      <p className="mt-1.5 text-sm text-zinc-500">{meta || description}</p>
-    </div>
-  );
-}
-
 function CollectionResults({
   loading,
   error,
@@ -62,57 +55,38 @@ function CollectionResults({
 
   if (error && items.length === 0) {
     return (
-      <div className="card mx-auto max-w-md p-8 text-center">
-        <AlertTriangle className="mx-auto mb-3 h-9 w-9 text-brand-500" aria-hidden="true" />
-        <h2 className="text-lg font-bold text-white">Unable to load titles</h2>
-        <p className="mt-2 text-sm text-zinc-400">{error.message}</p>
-        <button type="button" className="btn-primary mt-5" onClick={onRetry}>Try again</button>
-      </div>
+      <StatePanel tone="error" title="Unable to load titles" description={error.message}>
+        <button type="button" className="btn-primary" onClick={onRetry}>
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Try again
+        </button>
+      </StatePanel>
     );
   }
 
   if (items.length === 0) {
     return (
-      <div className="card p-10 text-center sm:p-12">
-        <h2 className="text-lg font-bold text-white">No titles found</h2>
-        <p className="mt-2 text-sm text-zinc-500">Try browsing the full catalogue instead.</p>
-        <Link to="/movies" className="btn-secondary mt-5">Browse all movies</Link>
-      </div>
+      <StatePanel icon={Film} title="No titles found" description="Try browsing the full catalogue instead.">
+        <Link to="/movies" className="btn-secondary">Browse all movies</Link>
+      </StatePanel>
     );
   }
 
   return (
     <>
       <div className={GRID_CLASS}>
-        {items.map((item) => (
-          <MovieCard key={`${item.mediaType || 'movie'}-${item.id}`} item={{ ...item, mediaType: item.mediaType || 'movie' }} />
+        {items.map((item, index) => (
+          <MovieCard
+            key={`${item.mediaType || 'movie'}-${item.id}`}
+            item={{ ...item, mediaType: item.mediaType || 'movie' }}
+            className="stagger-item"
+            style={{ '--stagger-index': index % 12 }}
+          />
         ))}
       </div>
 
       {totalPages > 1 && onPageChange ? (
-        <nav className="mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-4" aria-label="Pagination">
-          <button
-            type="button"
-            className="btn-secondary px-3 py-2 text-xs sm:text-sm"
-            disabled={page <= 1}
-            onClick={() => onPageChange(page - 1)}
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            Previous
-          </button>
-          <span className="text-xs font-medium text-zinc-400">
-            Page {page} of {totalPages}
-          </span>
-          <button
-            type="button"
-            className="btn-secondary px-3 py-2 text-xs sm:text-sm"
-            disabled={page >= totalPages}
-            onClick={() => onPageChange(page + 1)}
-          >
-            Next
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </nav>
+        <Pagination page={page} totalPages={totalPages} onChange={onPageChange} />
       ) : null}
     </>
   );
@@ -148,13 +122,16 @@ function LanguageCollection({ config, language, slug }) {
   };
 
   return (
-    <div className="container-page pb-12 pt-6 sm:pt-8">
-      <CollectionHeader
+    <div className="container-page pb-12 pt-7 sm:pt-9">
+      <PageHeader
+        eyebrow="Category"
+        icon={Film}
         title={config.title}
-        description={config.description}
-        meta={data?.totalResults != null ? `${data.totalResults.toLocaleString()} titles found` : 'Explore the collection'}
+        description={data?.totalResults != null ? `${config.description} ${data.totalResults.toLocaleString()} titles found.` : config.description}
+        backTo="/genres"
+        backLabel="All genres"
       />
-      <div className="mt-5 sm:mt-6">
+      <div className="mt-6 sm:mt-7">
         <CollectionResults
           loading={loading}
           error={error}
@@ -198,13 +175,18 @@ function SouthIndianCollection({ config, slug }) {
   };
 
   return (
-    <div className="container-page pb-12 pt-6 sm:pt-8">
-      <CollectionHeader
+    <div className="container-page pb-12 pt-7 sm:pt-9">
+      <PageHeader
+        eyebrow="Category"
+        icon={Film}
         title={config.title}
-        description={config.description}
-        meta={items.length > 0 ? `${items.length} top picks across Telugu, Tamil, Malayalam and Kannada` : 'Explore the collection'}
+        description={items.length > 0
+          ? `${config.description} ${items.length} top picks across Telugu, Tamil, Malayalam and Kannada.`
+          : config.description}
+        backTo="/genres"
+        backLabel="All genres"
       />
-      <div className="mt-5 sm:mt-6">
+      <div className="mt-6 sm:mt-7">
         <CollectionResults
           loading={loading}
           error={allFailed ? firstError : null}

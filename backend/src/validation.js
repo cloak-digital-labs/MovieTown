@@ -37,6 +37,27 @@ export const changePasswordSchema = z.object({
   newPassword: password,
 }).strict();
 
+const resetToken = z.string().trim().min(32, 'Reset token is invalid.').max(128, 'Reset token is invalid.')
+  .regex(/^[A-Za-z0-9_-]+$/, 'Reset token is invalid.');
+
+export const forgotPasswordSchema = z.object({
+  email,
+}).strict();
+
+export const resetTokenSchema = z.object({
+  token: resetToken,
+}).strict();
+
+export const resetPasswordSchema = z.object({
+  token: resetToken,
+  newPassword: password,
+  confirmPassword: z.string().min(1, 'Confirm your new password.').max(128),
+}).strict().superRefine((value, ctx) => {
+  if (value.newPassword !== value.confirmPassword) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Passwords do not match.', path: ['confirmPassword'] });
+  }
+});
+
 export const watchlistItemSchema = z.object({
   tmdbId,
   mediaType,

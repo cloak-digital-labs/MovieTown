@@ -55,8 +55,13 @@ State-changing routes require CSRF cookie + `X-CSRF-Token` header.
 | GET | `/auth/me` | optional | `{user}` or `{user: null}` |
 | PATCH | `/auth/profile` | user | `{name}` |
 | POST | `/auth/password` | user | `{currentPassword, newPassword}`; revokes other sessions |
+| POST | `/auth/forgot-password` | none | `{email}`; rate-limited per IP and per email. Returns the same `200 {ok:true,message,expiresInMinutes}` for any valid email (no account enumeration) and sends a branded reset link only when the account exists. `503 EMAIL_NOT_CONFIGURED` when `RESEND_API_KEY`/`EMAIL_FROM` are unset; `502 EMAIL_SEND_FAILED` if delivery fails (token is removed). `Cache-Control: no-store`. |
+| POST | `/auth/reset-password/validate` | none | `{token}`; rate-limited. Returns `{valid:true,expiresAt}` or `400 RESET_TOKEN_INVALID` (expired tokens are deleted). `Cache-Control: no-store`. |
+| POST | `/auth/reset-password` | none | `{token,newPassword,confirmPassword}` strict; `400 VALIDATION_ERROR` for weak or mismatched passwords, `400 RESET_TOKEN_INVALID` for invalid/expired/reused tokens. Atomically consumes the token once, stores the new PBKDF2 hash, revokes all sessions for the user and clears the session cookie. `Cache-Control: no-store`. |
 
 Session cookie: `mt_session` (`HttpOnly`, `SameSite=Lax`, `Secure` in production).
+
+Password-reset links are built from `APP_URL` as `${APP_URL}/reset-password?token=...`. The token is a 256-bit random value sent only in the email; D1 stores only its SHA-256 hash in `password_reset_tokens`, with an expiry of `PASSWORD_RESET_TTL_MINUTES` minutes (default and maximum 30). Only one token per user is active — a new request replaces the previous one — and tokens are single-use. Reset and request routes return `429 RATE_LIMITED` with `Retry-After` when their limits are exceeded; state-changing routes require the standard CSRF header and allowed `Origin`.
 
 ## User data (private, `Cache-Control: private, no-store`)
 

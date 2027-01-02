@@ -16,27 +16,30 @@ Browser (Pages: movietown.info)
        └─ Cloudflare Worker (api.movietown.info)
             ├─ Public catalogue  -> TMDB API (cached in Cache API + 30s memory L1)
             ├─ Playback resolve  -> fixed provider adapter (no TMDB call, no D1 call)
-            └─ Auth / watchlist / history / admin -> D1 (prepared statements)
+            ├─ Auth / watchlist / history / admin -> D1 (prepared statements)
+            └─ Forgot password -> D1 + Resend transactional email (HTTPS API)
 ```
 
 The frontend never receives TMDB credentials or provider secrets. TMDB images are loaded directly from `image.tmdb.org` by the browser; no image proxy or Worker transformation is used.
 
 ## Database design (D1)
 
-Migrations: `backend/migrations/0001_init.sql`.
+Migrations: `backend/migrations/0001_init.sql`, `0002_ad_bypass.sql`, `0003_password_reset.sql`.
 
 | Table | Purpose | Constraints / indexes |
 | --- | --- | --- |
-| `users` | Account, role (`user`/`admin`), PBKDF2 hash, timestamps | unique email, role CHECK constraint, `idx_users_created_at` |
+| `users` | Account, role (`user`/`admin`), PBKDF2 hash, ad-bypass flag, timestamps | unique email, role CHECK constraint, `idx_users_created_at` |
 | `sessions` | Hashed session tokens with expiry | unique `token_hash`, FK cascade to users, indexes on `user_id` and `expires_at` |
 | `watchlist` | User-owned saved titles | PK `(user_id, tmdb_id, media_type)`, FK cascade, `idx_watchlist_user_created` |
 | `watch_history` | History/progress keyed by title + season/episode | unique `(user_id, tmdb_id, media_type, season_number, episode_number)`, FK cascade, indexes on watched/continue queries |
+| `password_reset_tokens` | Single-use hashed password-reset tokens with expiry | unique `token_hash`, FK cascade to users, indexes on `user_id` and `expires_at` |
 
 Design choices:
 
 - Only user-owned data is stored. Full TMDB catalogues are never copied into D1; only minimal display fields (`title`, `poster_path`) accompany saved history/watchlist rows to avoid extra TMDB calls when listing them.
-- No video files, provider URL tables, redundant session tables, or scheduled jobs. Admin provider toggles are intentionally kept out of D1 in the optional `PROVIDER_STATE` KV binding so the schema remains the four required tables.
-- `watchlist` upserts use `ON CONFLICT ... DO UPDATE ... RETURNING` to avoid a read-then-write round trip. Session creation and password changes use `DB.batch()` for atomic multi-statement operations.
+- No video files, provider URL tables, redundant session tables, or scheduled jobs. Admin provider toggles are intentionally kept out of D1 in the optional `PROVIDER_STATE` KV binding.
+- `watchlist` upserts use `ON CONFLICT ... DO UPDATE ... RETURNING` to avoid a read-then-write round trip. Session creation, password changes and password resets use `DB.batch()` for atomic multi-statement operations.
+- Password recovery stores only SHA-256 hashes of 256-bit reset tokens, enforces a single active token per user and deletes tokens on use, expiry or replacement. Reset links are built from `APP_URL`; transactional email is sent through the Resend HTTP API (`backend/src/email.js`) using Worker secrets.
 - `watch_history` doubles as continue-watching storage: `completed` is derived when progress reaches 95% of a known duration. Movie rows use season/episode `0` so the unique constraint works reliably with SQLite NULL semantics.
 
 ## TMDB integration

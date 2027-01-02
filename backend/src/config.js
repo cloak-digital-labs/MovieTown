@@ -78,6 +78,21 @@ export function getConfig(env = {}, providerOverrides = {}) {
     upstashRedisRestToken: env.UPSTASH_REDIS_REST_TOKEN || '',
     redisTimeoutMs: parsePositiveInt(env.REDIS_TIMEOUT_MS, 250, 500),
     providerFlags,
+    // Password reset. Defaults: 30-minute single-use links (capped at 30
+    // minutes), 5 requests per IP and 3 per email address per rate-limit
+    // window, 10 reset attempts and 30 token validations per IP.
+    passwordResetTtlMs: parsePositiveInt(env.PASSWORD_RESET_TTL_MINUTES, 30, 30) * 60 * 1000,
+    rateLimitMaxForgotPassword: parsePositiveInt(env.RATE_LIMIT_MAX_FORGOT_PASSWORD, 5, 1000),
+    rateLimitMaxForgotEmail: parsePositiveInt(env.RATE_LIMIT_MAX_FORGOT_EMAIL, 3, 1000),
+    rateLimitMaxResetPassword: parsePositiveInt(env.RATE_LIMIT_MAX_RESET_PASSWORD, 10, 1000),
+    rateLimitMaxResetValidate: parsePositiveInt(env.RATE_LIMIT_MAX_RESET_VALIDATE, 30, 1000),
+    // Transactional email (Resend HTTP API). Empty values mean email delivery
+    // is not configured; password reset then fails honestly with
+    // EMAIL_NOT_CONFIGURED instead of pretending an email was sent.
+    resendApiKey: env.RESEND_API_KEY || '',
+    emailFrom: env.EMAIL_FROM || '',
+    emailReplyTo: env.EMAIL_REPLY_TO || '',
+    emailTimeoutMs: parsePositiveInt(env.EMAIL_TIMEOUT_MS, 10000, 30000),
   };
 }
 

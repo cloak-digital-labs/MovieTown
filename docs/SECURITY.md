@@ -6,7 +6,8 @@
 - **Sessions:** 256-bit random token in an `HttpOnly`, `SameSite=Lax`, `Path=/` cookie; `Secure` in production (`ENVIRONMENT=production`). Only SHA-256 hash of the token is stored in D1. Sessions have expiry (`SESSION_TTL_SECONDS`, default 7 days), expired sessions are deleted on login, logout revokes the current session, "logout all" and password change revoke other sessions.
 - **Registration:** `registerSchema` is strict; only `name`, `email`, `password` are accepted. Role is hard-coded to `user`. Any attempt to inject `role` is rejected with `VALIDATION_ERROR`.
 - **Login:** generic `Email or password is incorrect.` response; missing-user path performs a dummy PBKDF2 operation to reduce timing signal.
-- **Rate limiting:** fixed-window isolate-local limiter for login, register and password endpoints, returning `429` with `Retry-After`. This is free-tier compatible; for globally distributed abuse protection add Cloudflare edge rate-limiting/WAF rules (note: some advanced WAF features may be paid).
+- **Password reset:** `POST /api/auth/forgot-password` returns the same neutral `200` confirmation whether or not the email is registered (no account enumeration). Tokens are 256-bit random values sent only in the emailed link; D1 stores only their SHA-256 hash in `password_reset_tokens` with a 15–30 minute lifetime (default and maximum 30 minutes). Only one token per user is active (new requests delete old tokens), expiry is checked and stale rows are deleted, and consumption is an atomic conditional delete (`DELETE ... WHERE id = ? AND expires_at > ?`) so a token works once even under concurrent requests. A successful reset stores a new PBKDF2 hash, revokes all sessions for the user, clears the session cookie and deletes outstanding tokens. Tokens are never returned by the API or written to logs; failed email delivery deletes the token and returns an honest error (`503 EMAIL_NOT_CONFIGURED` / `502 EMAIL_SEND_FAILED`). Reset links are built from `APP_URL` (production origin), never from the request host.
+- **Rate limiting:** fixed-window isolate-local limiter for login, register, password and password-recovery endpoints, returning `429` with `Retry-After`. Forgot-password is limited per IP (default 5) and per email across all IPs (default 3) per window; reset attempts and token validations are limited per IP (10 / 30). This is free-tier compatible; for globally distributed abuse protection add Cloudflare edge rate-limiting/WAF rules (note: some advanced WAF features may be paid).
 
 ## CSRF and CORS
 
@@ -31,7 +32,7 @@
 
 - Provider definitions are code constants with exact hostname allowlists. Adapter URLs are validated again by `validateEmbedUrl` (`https` only, no port, no credentials, exact host match) before being returned.
 - Client-supplied URLs are never accepted. Only validated numeric TMDB IDs, season/episode integers and 11-character YouTube keys from TMDB metadata are used.
-- Providers must be both `verified` and enabled to appear publicly or resolve. Runtime admin toggles are stored in the optional `PROVIDER_STATE` KV namespace (not D1, preserving the four-table schema) and are sanitised against the known provider registry; a `verified: false` provider can never be enabled by env flag or toggle. Without a KV binding, overrides are isolate-local and non-durable.
+- Providers must be both `verified` and enabled to appear publicly or resolve. Runtime admin toggles are stored in the optional `PROVIDER_STATE` KV namespace (not D1) and are sanitised against the known provider registry; a `verified: false` provider can never be enabled by env flag or toggle. Without a KV binding, overrides are isolate-local and non-durable.
 - Iframe attributes come from per-provider server config (`sandbox`, `allow`, `referrerPolicy`) and include `allowFullScreen`; opening a watch page auto-loads only the default provider (VidY when available, otherwise the first available provider). Other providers are never preloaded.
 - Sandboxing is the default. Six providers (`vidnest`, `vidstuck`, `vidfast`, `vidlink`, `vidy`, `vidzee`) were verified to reject any sandbox attribute and refuse playback, so those providers alone return `sandbox: null` and the frontend omits the attribute for that response. This is never a global opt-out: `videasy`, `vidsrc`, `cinesrc`, and the YouTube trailer retain a sandbox, and the unsandboxed providers still rely on exact host allowlists, `frame-src` CSP, server-generated URLs, default-only auto-loading, restricted iframe permissions, strict referrer policy, and no proxying or automatic redirects.
 - No third-party video content is proxied, downloaded, or stored.
@@ -45,7 +46,7 @@
 
 ## Secrets and operations
 
-- TMDB credentials, provider flags and session config are Worker secrets/vars; never in frontend code or `VITE_*` variables.
+- TMDB credentials, Resend email credentials (`RESEND_API_KEY`, `EMAIL_FROM`, optional `EMAIL_REPLY_TO`), provider flags and session config are Worker secrets/vars; never in frontend code or `VITE_*` variables. Password-reset links are generated from `APP_URL` and never expose the server API origin.
 - `.env`, `.dev.vars`, `.wrangler/`, `node_modules/`, `dist/` are git-ignored.
 - Logging is minimal: server errors log only error name/code, never request bodies, cookies, tokens or API keys.
 - Local and production D1 are separate Wrangler contexts; remote migration commands are explicit and not run automatically.

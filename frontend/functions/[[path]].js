@@ -2,6 +2,8 @@ const SPA_ROUTES = new Set([
   '/search',
   '/login',
   '/register',
+  '/forgot-password',
+  '/reset-password',
   '/profile',
   '/watchlist',
   '/admin',

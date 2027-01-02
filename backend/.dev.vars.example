@@ -44,3 +44,21 @@ RATE_LIMIT_MAX_SEARCH="60"
 RATE_LIMIT_MAX_CATALOG="300"
 RATE_LIMIT_MAX_RESOLVE="60"
 RATE_LIMIT_MAX_ADMIN="120"
+
+# Password recovery rate limits
+RATE_LIMIT_MAX_FORGOT_PASSWORD="5"   # per IP
+RATE_LIMIT_MAX_FORGOT_EMAIL="3"      # per email across IPs
+RATE_LIMIT_MAX_RESET_PASSWORD="10"   # per IP
+RATE_LIMIT_MAX_RESET_VALIDATE="30"   # per IP
+
+# Password reset link lifetime in minutes (default and maximum: 30)
+PASSWORD_RESET_TTL_MINUTES="30"
+
+# Transactional email for password resets via Resend (https://resend.com).
+# Both RESEND_API_KEY and EMAIL_FROM are required; without them
+# /api/auth/forgot-password returns 503 EMAIL_NOT_CONFIGURED.
+# EMAIL_FROM must use a domain verified in your Resend account.
+RESEND_API_KEY=""
+EMAIL_FROM="MovieTown <no-reply@example.com>"
+EMAIL_REPLY_TO=""
+EMAIL_TIMEOUT_MS="10000"

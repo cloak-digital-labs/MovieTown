@@ -39,7 +39,7 @@ Admins can toggle any registered provider active or inactive from the Admin dash
 
 - Admins can only toggle `enabled` for providers that already exist in the server-side registry. There is no API to add, remove, rename, re-host or edit providers or their URLs.
 - The route requires `role === "admin"` and the normal CSRF + Origin checks.
-- Overrides are stored in the optional Workers KV namespace bound as `PROVIDER_STATE` (key `provider-overrides:v1`), so the four-table D1 schema (`users`, `sessions`, `watchlist`, `watch_history`) stays unchanged.
+- Overrides are stored in the optional Workers KV namespace bound as `PROVIDER_STATE` (key `provider-overrides:v1`), so the D1 schema (`users`, `sessions`, `watchlist`, `watch_history`, `password_reset_tokens`) stays unchanged.
 - Precedence: admin override (KV) → `EMBED_*_ENABLED` env flag/secret → provider default.
 - Without a `PROVIDER_STATE` KV binding (for example local dev or a single isolate), overrides work per isolate and are not shared or durable across restarts. Create the KV namespace and set the binding before relying on durable production toggles (see `docs/DEPLOYMENT.md`).
 - A provider marked `verified: false` in code can never be enabled by a toggle or env flag.

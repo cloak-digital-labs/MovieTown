@@ -47,6 +47,14 @@ id = "623dab87f77e4d548b36b7d8b58877ad"
 #   wrangler secret put EMBED_VIDZEE_ENABLED
 #   wrangler secret put UPSTASH_REDIS_REST_URL   (optional; required when REDIS_ENABLED=true)
 #   wrangler secret put UPSTASH_REDIS_REST_TOKEN (optional; required when REDIS_ENABLED=true)
+#   wrangler secret put RESEND_API_KEY           (required for password reset emails)
+#   wrangler secret put EMAIL_FROM               (required; verified sender, e.g. "MovieTown <no-reply@movietown.info>")
+#   wrangler secret put EMAIL_REPLY_TO           (optional reply-to address)
+#
+# Optional password-recovery tuning (Worker vars or secrets):
+#   PASSWORD_RESET_TTL_MINUTES, EMAIL_TIMEOUT_MS,
+#   RATE_LIMIT_MAX_FORGOT_PASSWORD, RATE_LIMIT_MAX_FORGOT_EMAIL,
+#   RATE_LIMIT_MAX_RESET_PASSWORD, RATE_LIMIT_MAX_RESET_VALIDATE
 #
 # Durable admin provider toggles use the KV namespace below (PROVIDER_STATE).
 # Keep KV for provider settings / globally distributed read-heavy config cache.

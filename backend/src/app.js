@@ -22,11 +22,13 @@ import {
 } from './security.js';
 import { applyRateLimit } from './rate-limit.js';
 import { redisHealthCheck } from './redis.js';
+import { isEmailConfigured, sendPasswordResetEmail } from './email.js';
 import {
   adBypassSchema,
   adminUserIdParamSchema,
   changePasswordSchema,
   discoverQuerySchema,
+  forgotPasswordSchema,
   historyItemSchema,
   listQuerySchema,
   loginSchema,
@@ -37,6 +39,8 @@ import {
   providerIdParamSchema,
   providerToggleSchema,
   registerSchema,
+  resetPasswordSchema,
+  resetTokenSchema,
   resolveQuerySchema,
   searchQuerySchema,
   seasonParamsSchema,
@@ -294,6 +298,140 @@ app.post('/api/auth/password', attachUser, requireUser, async (c) => {
     c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').bind(user.id, c.get('sessionId')),
   ]);
   return c.json({ ok: true });
+});
+
+// --- Password reset -----------------------------------------------------------
+// Reset links contain a 256-bit random token; only its SHA-256 hash is stored.
+// Responses to the request endpoint are identical whether or not the email
+// belongs to an account, preventing account enumeration.
+const FORGOT_PASSWORD_MESSAGE = 'If an account exists for that email, a password reset link has been sent.';
+const RESET_TOKEN_ERROR = 'This password reset link is invalid or has expired. Please request a new one.';
+
+app.post('/api/auth/forgot-password', async (c) => {
+  const config = configOf(c);
+  await rateLimitGuard(c, config, { name: 'forgot-password', max: config.rateLimitMaxForgotPassword });
+  c.header('Cache-Control', 'no-store');
+  const input = await parseBody(c, forgotPasswordSchema);
+  await rateLimitGuard(c, config, {
+    name: 'forgot-email',
+    max: config.rateLimitMaxForgotEmail,
+    keyExtra: input.email,
+    includeIp: false,
+  });
+
+  // The email provider is a hard requirement: fail honestly for every request
+  // instead of faking a successful send.
+  if (!isEmailConfigured(config)) {
+    throw new HttpError(
+      503,
+      'Password reset email is not configured on this server. Please try again later.',
+      'EMAIL_NOT_CONFIGURED',
+    );
+  }
+
+  const expiresInMinutes = Math.max(1, Math.round(config.passwordResetTtlMs / 60000));
+  const neutralResponse = {
+    ok: true,
+    message: FORGOT_PASSWORD_MESSAGE,
+    expiresInMinutes,
+  };
+
+  const user = await c.env.DB.prepare('SELECT id, email, name FROM users WHERE email = ?')
+    .bind(input.email).first();
+  if (!user) return c.json(neutralResponse);
+
+  const token = randomToken(32);
+  const tokenHash = await sha256Base64Url(token);
+  const now = Date.now();
+  const expiresAt = now + config.passwordResetTtlMs;
+  const tokenId = crypto.randomUUID();
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').bind(user.id),
+    c.env.DB.prepare('DELETE FROM password_reset_tokens WHERE expires_at <= ?').bind(now),
+    c.env.DB.prepare(
+      'INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)',
+    ).bind(tokenId, user.id, tokenHash, expiresAt, now),
+  ]);
+
+  try {
+    await sendPasswordResetEmail(config, {
+      to: user.email,
+      name: user.name,
+      token,
+      expiresInMinutes,
+    });
+  } catch (error) {
+    // Remove the unusable token and log only diagnostic metadata, never the
+    // token or the email body containing the reset link.
+    await c.env.DB.prepare('DELETE FROM password_reset_tokens WHERE id = ?').bind(tokenId).run().catch(() => {});
+    console.error('Password reset email delivery failed:', error?.providerStatus || error?.name || 'Error');
+    throw new HttpError(
+      502,
+      'We could not send the password reset email right now. Please try again shortly.',
+      'EMAIL_SEND_FAILED',
+    );
+  }
+
+  return c.json(neutralResponse);
+});
+
+app.post('/api/auth/reset-password/validate', async (c) => {
+  const config = configOf(c);
+  await rateLimitGuard(c, config, { name: 'reset-validate', max: config.rateLimitMaxResetValidate });
+  c.header('Cache-Control', 'no-store');
+  const input = await parseBody(c, resetTokenSchema);
+  const tokenHash = await sha256Base64Url(input.token);
+  const now = Date.now();
+  const row = await c.env.DB.prepare(
+    'SELECT id, expires_at FROM password_reset_tokens WHERE token_hash = ?',
+  ).bind(tokenHash).first();
+  if (!row || Number(row.expires_at) <= now) {
+    if (row) {
+      await c.env.DB.prepare('DELETE FROM password_reset_tokens WHERE id = ?').bind(row.id).run();
+    }
+    throw badRequest(RESET_TOKEN_ERROR, 'RESET_TOKEN_INVALID');
+  }
+  return c.json({ valid: true, expiresAt: new Date(row.expires_at).toISOString() });
+});
+
+app.post('/api/auth/reset-password', async (c) => {
+  const config = configOf(c);
+  await rateLimitGuard(c, config, { name: 'reset-password', max: config.rateLimitMaxResetPassword });
+  c.header('Cache-Control', 'no-store');
+  const input = await parseBody(c, resetPasswordSchema);
+  const tokenHash = await sha256Base64Url(input.token);
+  const now = Date.now();
+  const row = await c.env.DB.prepare(
+    'SELECT id, user_id, expires_at FROM password_reset_tokens WHERE token_hash = ?',
+  ).bind(tokenHash).first();
+  if (!row || Number(row.expires_at) <= now) {
+    if (row) {
+      await c.env.DB.prepare('DELETE FROM password_reset_tokens WHERE id = ?').bind(row.id).run();
+    }
+    throw badRequest(RESET_TOKEN_ERROR, 'RESET_TOKEN_INVALID');
+  }
+
+  // Consume the token before hashing/updating. The conditional delete makes
+  // single-use enforcement atomic if two requests race with the same token.
+  const claimed = await c.env.DB.prepare(
+    'DELETE FROM password_reset_tokens WHERE id = ? AND expires_at > ?',
+  ).bind(row.id, now).run();
+  if (Number(claimed?.meta?.changes || 0) !== 1) {
+    throw badRequest(RESET_TOKEN_ERROR, 'RESET_TOKEN_INVALID');
+  }
+
+  const newHash = await hashPassword(input.newPassword);
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
+      .bind(newHash, now, row.user_id),
+    c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.user_id),
+    c.env.DB.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').bind(row.user_id),
+  ]);
+  clearSessionCookie(c, config);
+  return c.json({
+    ok: true,
+    message: 'Your password has been reset. You can now sign in with your new password.',
+  });
 });
 
 // --- Public catalogue (cached, no personal data, no D1 reads) ---------------

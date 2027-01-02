@@ -55,15 +55,17 @@ test('provider flags independently disable providers', () => {
   assert.deepEqual(config.allowedOrigins, ['http://localhost:5173']);
 });
 
-test('migration creates only the four required tables and expected indexes', () => {
+test('migrations create the required tables and expected indexes', () => {
   const db = createTestDb();
   const tables = db.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all().map((row) => row.name);
-  assert.deepEqual(tables, ['sessions', 'sqlite_sequence', 'users', 'watch_history', 'watchlist']);
+  assert.deepEqual(tables, ['password_reset_tokens', 'sessions', 'sqlite_sequence', 'users', 'watch_history', 'watchlist']);
   const indexes = db.db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%' ORDER BY name").all().map((row) => row.name);
   assert.ok(indexes.includes('idx_sessions_token_hash') || db.db.prepare("SELECT sql FROM sqlite_master WHERE name = 'sessions'").get().sql.includes('token_hash TEXT NOT NULL UNIQUE'));
   assert.ok(indexes.includes('idx_watchlist_user_created'));
   assert.ok(indexes.includes('idx_watch_history_user_watched'));
   assert.ok(indexes.includes('idx_watch_history_user_continue'));
+  assert.ok(indexes.includes('idx_password_reset_tokens_user_id'));
+  assert.ok(indexes.includes('idx_password_reset_tokens_expires_at'));
   db.close();
 });
 

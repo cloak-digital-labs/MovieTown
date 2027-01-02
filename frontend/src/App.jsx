@@ -43,6 +43,8 @@ const Watch = lazyWithReload(() => import('./pages/Watch.jsx'), 'watch');
 const Watchlist = lazyWithReload(() => import('./pages/Watchlist.jsx'), 'watchlist');
 const Profile = lazyWithReload(() => import('./pages/Profile.jsx'), 'profile');
 const Auth = lazyWithReload(() => import('./pages/Auth.jsx'), 'auth');
+const ForgotPassword = lazyWithReload(() => import('./pages/ForgotPassword.jsx'), 'forgot-password');
+const ResetPassword = lazyWithReload(() => import('./pages/ResetPassword.jsx'), 'reset-password');
 const Admin = lazyWithReload(() => import('./pages/Admin.jsx'), 'admin');
 const NotFound = lazyWithReload(() => import('./pages/NotFound.jsx'), 'not-found');
 
@@ -76,6 +78,8 @@ export default function App() {
             />
             <Route path="login" element={<Auth mode="login" />} />
             <Route path="register" element={<Auth mode="register" />} />
+            <Route path="forgot-password" element={<ForgotPassword />} />
+            <Route path="reset-password" element={<ResetPassword />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

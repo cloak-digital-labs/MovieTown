@@ -26,9 +26,18 @@ async function hashKeyPart(value) {
   }
 }
 
-export async function applyRateLimit(c, config, { name, max, windowMs = config.rateLimitWindowMs, keyExtra = '' }) {
+export async function applyRateLimit(c, config, {
+  name,
+  max,
+  windowMs = config.rateLimitWindowMs,
+  keyExtra = '',
+  includeIp = true,
+}) {
   const ip = trustedClientIp(c, config);
-  const idRaw = keyExtra ? `${ip}:${normalizeKeyPart(keyExtra)}` : ip;
+  const extra = keyExtra ? normalizeKeyPart(keyExtra) : '';
+  // includeIp=false is used for per-account limits (e.g. password reset emails)
+  // so the bucket applies across all client IPs.
+  const idRaw = includeIp ? (extra ? `${ip}:${extra}` : ip) : (extra || 'anon');
   const id = await hashKeyPart(idRaw);
   const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000));
   const prefix = config?.redisKeyPrefix || 'movietown:dev';

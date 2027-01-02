@@ -1,6 +1,6 @@
 # Deployment, checklist, and rollback
 
-> **Production state (2026-12-30).** Existing production resources were created and deployed in an earlier explicitly approved step; the latest frontend optimization pass did **not** deploy, migrate or modify them. Commands below change Cloudflare resources only when run deliberately with approval.
+> **Production state (2026-12-30).** Existing production resources were created and deployed in an earlier explicitly approved step; the latest frontend optimization pass did **not** deploy, migrate or modify them. The password-recovery feature (migration `0003_password_reset.sql` and the `/forgot-password` + `/reset-password` pages) is prepared locally only and has **not** been deployed or migrated to production. Commands below change Cloudflare resources only when run deliberately with approval.
 
 Target production architecture:
 
@@ -40,10 +40,17 @@ npx wrangler secret put EMBED_VIDLINK_ENABLED
 npx wrangler secret put EMBED_VIDY_ENABLED
 npx wrangler secret put EMBED_VIDZEE_ENABLED
 
-# optional: durable admin provider toggles (KV, outside D1's four-table schema)
+# password reset email delivery (Resend) — required for Forgot Password
+npx wrangler secret put RESEND_API_KEY
+npx wrangler secret put EMAIL_FROM          # verified sender, e.g. "MovieTown <no-reply@movietown.info>"
+npx wrangler secret put EMAIL_REPLY_TO      # optional
+
+# optional: durable admin provider toggles (KV, outside the D1 auth tables)
 npx wrangler kv namespace create PROVIDER_STATE
 # then uncomment [[kv_namespaces]] in wrangler.toml with binding "PROVIDER_STATE" and the returned id
 ```
+
+Password reset emails are sent through the Resend HTTP API (`https://api.resend.com/emails`). Verify the sending domain in Resend (SPF/DKIM DNS records) before enabling Forgot Password; if `RESEND_API_KEY` or `EMAIL_FROM` is missing the API returns `503 EMAIL_NOT_CONFIGURED`, and if Resend rejects a send it returns `502 EMAIL_SEND_FAILED`. Reset links are built from `APP_URL`, so it must be `https://movietown.info` in production. Optional recovery tuning vars/secrets (defaults in parentheses): `PASSWORD_RESET_TTL_MINUTES` (30, max 30), `EMAIL_TIMEOUT_MS` (10000), `RATE_LIMIT_MAX_FORGOT_PASSWORD` (5 per IP), `RATE_LIMIT_MAX_FORGOT_EMAIL` (3 per email across IPs), `RATE_LIMIT_MAX_RESET_PASSWORD` (10 per IP), `RATE_LIMIT_MAX_RESET_VALIDATE` (30 per IP).
 
 Never commit `.dev.vars`, `.env`, API keys, or tokens.
 
@@ -54,7 +61,7 @@ Keep local and production separate:
 - Local: `npm run db:migrate:local` → `wrangler d1 migrations apply DB --local` (used only for local `.wrangler` state).
 - Production: `npm run db:migrate:remote` → `wrangler d1 migrations apply DB --remote` (explicit, requires approval).
 
-Before applying, confirm the target with `npx wrangler d1 migrations list DB --remote` and make sure `database_id` is the production database, not a test database. Apply `0001_init.sql` once for initial setup. Never run destructive SQL (`DROP`, `DELETE`, table rebuilds) without explicit approval and a verified backup/export.
+Before applying, confirm the target with `npx wrangler d1 migrations list DB --remote` and make sure `database_id` is the production database, not a test database. Apply `0001_init.sql` once for initial setup, `0002_ad_bypass.sql` for ad-bypass support, and `0003_password_reset.sql` for password recovery (adds `password_reset_tokens` with `ON DELETE CASCADE` to `users` plus user/expiry indexes; additive only). Never run destructive SQL (`DROP`, `DELETE`, table rebuilds) without explicit approval and a verified backup/export.
 
 ### 4. Deploy the API Worker
 
@@ -127,9 +134,10 @@ Operational notes:
 
 - [ ] Domain `movietown.info` is active in Cloudflare DNS; `api.movietown.info` resolves to Worker with valid HTTPS certificate.
 - [ ] `backend/wrangler.toml` has real D1 `database_id` and no placeholder.
-- [ ] Worker secrets set: TMDB credential, optionally provider flags.
+- [ ] Worker secrets set: TMDB credential, `RESEND_API_KEY`, `EMAIL_FROM` (verified Resend sender), optionally `EMAIL_REPLY_TO`, and provider flags.
 - [ ] `ENVIRONMENT=production`, `APP_URL`, `ALLOWED_ORIGINS` match production domains.
-- [ ] Production migrations applied deliberately and checked with `wrangler d1 migrations list DB --remote`.
+- [ ] Production migrations applied deliberately and checked with `wrangler d1 migrations list DB --remote` (`0003_password_reset.sql` creates `password_reset_tokens`).
+- [ ] Forgot password sends a branded email whose link points to `https://movietown.info/reset-password?token=...`; unknown emails get the same neutral response; invalid/expired/reused links are rejected; completing a reset signs out existing sessions and the new password works.
 - [ ] `/api/health` returns 200 with `database: ok`, `tmdb: configured`.
 - [ ] Frontend built with `VITE_API_BASE_URL=https://api.movietown.info/api`; Pages env var set.
 - [ ] `_redirects` SPA fallback works on deep link refresh (`/title/movie/550`).
@@ -167,7 +175,7 @@ Operational notes:
 
 ### Database rollback
 
-- D1 migrations here are additive (initial tables only). Prefer forward-fix migrations rather than destructive down-migrations.
+- D1 migrations here are additive (`0001_init.sql`, `0002_ad_bypass.sql`, `0003_password_reset.sql`). Prefer forward-fix migrations rather than destructive down-migrations.
 - For accidental data changes, use D1 Time Travel / export before any repair; restoring a database requires explicit approval. Do not run destructive SQL remotely without approval and a verified backup.
 - If a schema change causes an incident, deploy a previous Worker version while preparing a forward-fix migration; keep Worker and schema compatible during transitions.
 

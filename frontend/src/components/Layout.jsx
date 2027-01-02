@@ -7,10 +7,20 @@ import { GlobalAdScripts, TopResponsiveAd } from './Ads.jsx';
 import { Spinner } from './Skeleton.jsx';
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  // Reset scroll on route changes and whenever the pagination query changes so
+  // moving to another page (e.g. ?page=2) always starts at the top.
+  const page = new URLSearchParams(search).get('page') || '';
+  useEffect(() => {
+    // Let the app control scroll position so browser back/forward history
+    // restoration cannot leave a paginated view scrolled to the bottom.
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [pathname]);
+  }, [pathname, page]);
   return null;
 }
 
